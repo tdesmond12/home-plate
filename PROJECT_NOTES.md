@@ -2,7 +2,7 @@
 
 Live: https://tdesmond12.github.io/home-plate/  |  Firebase project: `home-plate-3caaa`
 Admin account: tdesmond12@gmail.com
-Last version noted here: 2026-11-22.42 (`APP_VERSION` in the versioning script; bump on every upload).
+Last version noted here: 2026-11-23.43 (`APP_VERSION` in the versioning script; bump on every upload).
 
 ## What it is
 Baseball/cooking-themed recipe book. One self-contained `index.html` (vanilla HTML/CSS/JS, no build tools needed to run).
@@ -115,3 +115,8 @@ Attach `index.html`, this file and `firestore.rules`, and say "continue Home Pla
 - Displayed on the recipe as "Original link: host" inside the Recipe Credit card, and included in the plain-text share.
 - Fixed: the "Type it in / From a link / From photos" tabs were visible while editing a recipe (the `.seg` display rule overrode the `hidden` attribute). Added a global `[hidden] { display: none !important; }`.
 - Not covered: the link is not carried in in-app message snapshots; typed-in recipes (not from a picture) don't show the field.
+
+## Documentation site and PDF (v43)
+- `docs/index.html` is the user guide (also the docs site at https://tdesmond12.github.io/home-plate/docs/). `docs/Home-Plate-User-Guide.pdf` is rendered from that same page with headless Chrome: `google-chrome --headless=new --no-sandbox --no-pdf-header-footer --print-to-pdf=docs/Home-Plate-User-Guide.pdf file:///.../docs/index.html`. Print styles and page numbers live in the page's own CSS (`@page`, `@media print`).
+- Update the guide when features change (edit the HTML, bump the "Covers app version" line, re-render the PDF).
+- The app links to it from My Profile (Help & User Guide card: `#helpLink`, `#helpPdf`) and from the footer (`#helpFoot`). Links are relative (`docs/`), so they work on GitHub Pages.

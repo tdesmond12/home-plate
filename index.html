@@ -773,6 +773,9 @@
   .shop-item .week-x + .week-x { margin-left: -2px; }
   .shop-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
   [hidden] { display: none !important; }
+  .help-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .help-acts a { text-decoration: none; display: inline-block; text-align: center; }
+  #helpFoot { color: var(--navy); font-weight: 600; }
   .shop-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 10px; }
   .shop-tools .seg { flex: 1 1 210px; margin: 0; }
   .shop-tools .seg button { padding: 8px 10px; font-size: 14px; }
@@ -1076,6 +1079,7 @@
         <h1>My Profile</h1>
         <p class="sub">Your account and preferences</p>
         <div class="card"><h2><span class="badge"><svg class="ico"><use href="#i-cap"/></svg></span>Account</h2><div class="label left" id="acctInfo">Profile details will go here.</div><p class="acct-msg" id="acctMsg" role="status"></p><div id="acctAction"></div></div>
+        <div class="card" id="helpCard"><h2><span class="badge"><svg class="ico"><use href="#i-book"/></svg></span>Help &amp; User Guide</h2><p class="f-hint">New here, or not sure how something works? The guide covers recipes, My Kitchen, the Planner, shopping lists with store aisles, sharing and your account.</p><div class="help-acts"><a class="btn-primary sm" id="helpLink" href="docs/" target="_blank" rel="noopener">Open the user guide</a><a class="btn-ghost" id="helpPdf" href="docs/Home-Plate-User-Guide.pdf" target="_blank" rel="noopener">Download the PDF</a></div></div>
         <p class="f-hint" id="legalNote">By using Home Plate you agree to the <a href="#" data-legal="terms">Terms</a> and <a href="#" data-legal="privacy">Privacy Policy</a>.</p>
         <div class="card" id="dangerCard" hidden><h2><span class="badge"><svg class="ico"><use href="#i-x"/></svg></span>Delete account</h2><p class="f-hint">Permanently delete your account and everything you have stored in Home Plate. This can’t be undone.</p><button type="button" class="btn-danger" id="delAcctBtn">Delete my account and data</button></div>
       </section>
@@ -1088,7 +1092,7 @@
 
     </div>
     <p class="ver" id="appVer"></p>
-    <p class="ver"><a href="#" id="legalLink">Privacy &amp; Terms</a></p>
+    <p class="ver"><a href="#" id="legalLink">Privacy &amp; Terms</a> &middot; <a href="docs/" id="helpFoot" target="_blank" rel="noopener">User Guide</a></p>
   </main>
 
   <nav aria-label="Primary">
@@ -4006,7 +4010,7 @@
   /* ===== Versioning / cache-busting =====
      Bump APP_VERSION on every upload. Running copies compare themselves to the
      live index.html (fetched with no-store) and reload once if it differs. */
-  const APP_VERSION = '2026-11-22.42';
+  const APP_VERSION = '2026-11-23.43';
   (function () {
     const label = document.getElementById('appVer');
     if (label) label.textContent = 'Home Plate v' + APP_VERSION;

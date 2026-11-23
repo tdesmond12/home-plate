@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home Plate Recipe Book: User Guide</title>
+<meta name="description" content="How to use Home Plate Recipe Book: recipes, My Kitchen, the Planner and packs, shopping lists with store aisles, sharing, and your account.">
+<link rel="icon" href="logo.jpg">
+<style>
+  :root { --green: #2e5132; --cream: #fdf9ee; --red: #cc4742; --navy: #1d4a5c; --ink: #17333f; --muted: #5d7480; --line: #eadfc8; --card: #fff; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--cream); color: var(--ink); font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .wrap { max-width: 800px; margin: 0 auto; padding: 0 20px 60px; }
+  a { color: var(--navy); }
+  header.top { background: var(--green); color: #fff; }
+  header.top .wrap { display: flex; align-items: center; gap: 12px; padding: 12px 20px; flex-wrap: wrap; }
+  header.top img { width: 40px; height: 40px; border-radius: 8px; }
+  header.top b { font-family: Georgia, "Times New Roman", serif; font-size: 20px; flex: 1; }
+  header.top a { color: #fff; font-weight: 600; text-decoration: none; border: 1.5px solid rgba(255,255,255,.7); border-radius: 999px; padding: 6px 14px; font-size: 15px; }
+  header.top a:hover { background: rgba(255,255,255,.15); }
+  .cover { text-align: center; padding: 38px 0 18px; }
+  .cover img { width: 210px; max-width: 60%; height: auto; border-radius: 14px; }
+  h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; color: var(--navy); line-height: 1.2; }
+  h1 { font-size: 40px; margin: 18px 0 6px; }
+  .cover p { margin: 4px 0; color: var(--muted); }
+  .cover .ver { font-size: 14px; }
+  h2 { font-size: 28px; margin: 44px 0 10px; padding-bottom: 6px; border-bottom: 3px solid var(--red); }
+  h3 { font-size: 20px; margin: 26px 0 4px; color: var(--green); }
+  p { margin: 8px 0; }
+  ul, ol { padding-left: 24px; margin: 8px 0; }
+  li { margin: 4px 0; }
+  nav.toc { background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; padding: 14px 22px 10px; margin: 18px 0; }
+  nav.toc b { font-family: Georgia, serif; color: var(--navy); font-size: 18px; }
+  nav.toc ol { columns: 2; column-gap: 28px; margin: 6px 0; }
+  nav.toc li { break-inside: avoid; }
+  .note, .tip { border-radius: 12px; padding: 10px 14px; margin: 14px 0; border: 1.5px solid var(--line); background: #fff; }
+  .tip { border-left: 6px solid var(--green); }
+  .note { border-left: 6px solid var(--red); }
+  .note b:first-child, .tip b:first-child { display: block; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+  .tip b:first-child { color: var(--green); } .note b:first-child { color: var(--red); }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; background: #fff; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 16px; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f6eed9; color: var(--navy); font-size: 14px; letter-spacing: .04em; text-transform: uppercase; }
+  tr:last-child td { border-bottom: 0; }
+  kbd, .btn { display: inline-block; font: 600 .88em/1.4 inherit; background: #fff; border: 1.5px solid var(--navy); color: var(--navy); border-radius: 999px; padding: 0 10px; white-space: nowrap; }
+  .btn.red { border-color: var(--red); color: var(--red); }
+  footer { margin-top: 50px; padding-top: 14px; border-top: 2px solid var(--line); color: var(--muted); font-size: 14px; text-align: center; }
+  @media (max-width: 560px) { h1 { font-size: 32px; } nav.toc ol { columns: 1; } }
+
+  @page { size: Letter; margin: 0.7in 0.75in 0.8in; @bottom-center { content: "Home Plate Recipe Book \00B7  User Guide \00B7  Page " counter(page); font: 10pt Georgia, serif; color: #5d7480; } }
+  @media print {
+    html { scroll-behavior: auto; }
+    body { background: #fff; font-size: 11pt; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    header.top, .noprint { display: none !important; }
+    .wrap { max-width: none; padding: 0; }
+    .cover { padding: 60px 0 10px; page-break-after: always; break-after: page; }
+    .cover img { width: 230px; }
+    h1 { font-size: 34pt; }
+    h2 { font-size: 20pt; margin-top: 26pt; break-after: avoid; page-break-after: avoid; }
+    h2.newpage { break-before: page; page-break-before: always; margin-top: 0; }
+    h3 { font-size: 13.5pt; break-after: avoid; page-break-after: avoid; }
+    .note, .tip, table, nav.toc, tr { break-inside: avoid; page-break-inside: avoid; }
+    a { text-decoration: none; }
+    footer { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="top noprint"><div class="wrap">
+  <img src="logo.jpg" alt=""><b>Home Plate Recipe Book</b>
+  <a href="Home-Plate-User-Guide.pdf">Download PDF</a>
+  <a href="../">Open the app</a>
+</div></header>
+
+<main class="wrap">
+  <section class="cover">
+    <img src="logo-full.jpg" alt="Home Plate Recipe Book logo">
+    <h1>User Guide</h1>
+    <p>Your recipes, your kitchen, your week, and your shopping list, all in one dugout.</p>
+    <p class="ver">Guide updated November 23, 2026 &middot; Covers app version 43</p>
+    <nav class="toc" aria-label="Contents" style="text-align:left;margin-top:34px">
+      <b>Contents</b>
+      <ol>
+        <li><a href="#start">Getting started</a></li>
+        <li><a href="#book">The Recipe Book</a></li>
+        <li><a href="#add">Adding and editing recipes</a></li>
+        <li><a href="#kitchen">My Kitchen</a></li>
+        <li><a href="#planner">The Planner and Randomizer</a></li>
+        <li><a href="#shop">The Shopping List</a></li>
+        <li><a href="#store">Stores and aisles</a></li>
+        <li><a href="#share">Sharing recipes</a></li>
+        <li><a href="#msg">Messages, blocking and reporting</a></li>
+        <li><a href="#account">Your account and your data</a></li>
+        <li><a href="#help">Troubleshooting and FAQ</a></li>
+      </ol>
+    </nav>
+  </section>
+
+  <h2 id="start" class="newpage">Getting started</h2>
+  <p>Home Plate Recipe Book keeps your recipes as baseball cards, remembers what is in your kitchen, helps you plan your week, and builds a shopping list organized the way your grocery store is laid out. It runs in your web browser on a phone, tablet or computer. There is nothing to download.</p>
+
+  <h3>Find your way around</h3>
+  <table>
+    <tr><th>Where</th><th>What it is</th></tr>
+    <tr><td><b>Shopping List</b> (bottom bar)</td><td>Everything you need to pick up, grouped by store section.</td></tr>
+    <tr><td><b>My Kitchen</b> (bottom bar)</td><td>Your tools and appliances, pantry and refrigerator.</td></tr>
+    <tr><td><b>Recipe Book</b> (bottom bar)</td><td>All recipes, My Recipes and Categories. The plate button here adds a recipe.</td></tr>
+    <tr><td><b>Planner</b> (bottom bar)</td><td>This Week, plus the Randomizer with its recipe card packs.</td></tr>
+    <tr><td><b>Search</b> (top, magnifying glass)</td><td>Search recipes by name or ingredient.</td></tr>
+    <tr><td><b>Profile</b> (top right)</td><td>My Profile, Messages, My Kitchen, My Recipes, My Categories, and sign in or out.</td></tr>
+  </table>
+
+  <h3>Signing in</h3>
+  <p>Home Plate uses <b>Sign in with Google</b>. There are no passwords to remember. Tap the profile icon at the top right and choose <span class="btn">Sign in with Google</span>. You need to be signed in to save recipes, send or receive messages, and keep your data across devices.</p>
+  <p>You can look around without an account. Without one, your kitchen, planner, shopping list and packs are saved only in your own browser on that device. When you sign in, Home Plate asks whether to copy that guest setup into your account.</p>
+  <p>This guide is always available from <b>My Profile</b> (look for <b>Help &amp; User Guide</b>) and from the <b>User Guide</b> link at the bottom of the app.</p>
+  <div class="tip"><b>Tip</b>Add Home Plate to your phone&rsquo;s home screen so it opens like an app. On iPhone, open it in Safari, tap Share, then Add to Home Screen. On Android, use Chrome&rsquo;s menu and choose Install app or Add to Home screen.</div>
+
+  <h2 id="book">The Recipe Book</h2>
+  <p>The Recipe Book has three tabs: <b>All Recipes</b> (everything you can see, including public recipes from other cooks), <b>My Recipes</b> (recipes you saved), and <b>Categories</b> (browse by category, with an A to Z rail on the side).</p>
+
+  <h3>Searching and filtering</h3>
+  <ul>
+    <li>Type in the search box to match a recipe&rsquo;s <b>name or an ingredient</b>.</li>
+    <li>Tap the sliders button next to the search box to filter by one or more categories.</li>
+    <li>Tick <b>Only recipes I can make with what&rsquo;s in my kitchen</b> to see only recipes where every ingredient is ticked in My Kitchen.</li>
+  </ul>
+
+  <h3>Recipe cards</h3>
+  <p>Every recipe is a baseball card showing its prep and cook time, servings and difficulty. Difficulty runs from <b>Little League</b> up to <b>Hall of Fame</b>. You can pick one of six card designs (Classic Navy, Ballpark Green, Vintage &rsquo;52, Pinstripe, Night Game or Hall of Fame Gold) and turn the gold <b>Rookie card</b> badge on or off.</p>
+
+  <h3>Inside a recipe</h3>
+  <ul>
+    <li><b>Ingredients</b> and <b>Directions</b>, plus an <span class="btn">Add to shopping list</span> button.</li>
+    <li><b>Categories</b> and <b>Tool</b> (the appliance it needs). Add or change them right on the recipe.</li>
+    <li><b>Recipe Credit</b>: who created the recipe and where it came from, with a link when there is one.</li>
+    <li><b>Visibility</b>: <b>Private</b> (only you) or <b>Public</b> (other signed-in cooks can find it and open its link).</li>
+    <li>At the top: a pencil to <b>edit</b> (your own recipes) and a <b>share</b> icon.</li>
+  </ul>
+
+  <h3>Your own categories</h3>
+  <p>Open <b>Categories</b> and tap <span class="btn">New Category</span> to make your own, like &ldquo;Ballpark Eats.&rdquo; Then add recipes to it from the recipe page.</p>
+
+  <h2 id="add" class="newpage">Adding and editing recipes</h2>
+  <p>Open the Recipe Book and tap the <b>plate button</b> (the scorecard with a plus) at the top. There are three ways to start:</p>
+  <table>
+    <tr><th>Way</th><th>How it works</th></tr>
+    <tr><td><b>Type it in</b></td><td>Fill in the name, times, ingredients (one per line) and directions (one step per line) yourself.</td></tr>
+    <tr><td><b>From a link</b></td><td>Paste a web address. Gemini (Google&rsquo;s AI) reads the page and fills in the form. The web address is saved as the source.</td></tr>
+    <tr><td><b>From photos</b></td><td>Add photos of a cookbook page or recipe card. Gemini reads them and fills in the form.</td></tr>
+  </table>
+  <p>Imports are a starting point. <b>Always read through what was filled in</b> and fix anything that looks off before you save.</p>
+
+  <h3>Giving credit</h3>
+  <p>If a recipe came from someone else, Home Plate asks you to credit the <b>original creator</b> and the <b>website or source</b>. Anything Gemini found is locked so it can&rsquo;t be changed by mistake; anything it could not find stays editable. Tap <span class="btn">Start over</span> to clear an import and begin again. Once a recipe is saved, its credit cannot be changed.</p>
+
+  <h3>Linking to the original (picture recipes)</h3>
+  <p>When you add a recipe from photos, or edit one that came from photos, you will see <b>Link to the Original (optional)</b>. Paste the web address of the post or page the picture came from. It shows on the recipe as <b>Original link</b>. Unlike the credit, <b>you can add, change or clear this link any time</b>.</p>
+
+  <h3>Editing and deleting</h3>
+  <p>Open one of your recipes and tap the <b>pencil</b>. You can change the name, times, difficulty, tool, categories, ingredients, directions, card design and visibility. Credit to the original creator stays locked. At the bottom of the recipe, <span class="btn red">Delete recipe</span> removes it for good.</p>
+
+  <div class="note"><b>Keep it friendly</b>Home Plate checks recipes, credits and messages for profanity. If something is caught, you will see: &ldquo;Strike called! 3 strikes and you&rsquo;re out! Please keep it family friendly and refrain from profanity,&rdquo; along with which field and word to fix.</div>
+
+  <h2 id="kitchen">My Kitchen</h2>
+  <p>My Kitchen tells Home Plate what you already have, so it can suggest recipes you can make and keep your shopping list short. It has three parts:</p>
+  <ul>
+    <li><b>Tools &amp; Appliances</b>: oven, stovetop, air fryer, slow cooker and more. Tick what you own.</li>
+    <li><b>Pantry</b>: spices, sugars, oils, baking goods and other shelf-stable items from your recipes.</li>
+    <li><b>Refrigerator</b>: meats, cheeses, produce and other fresh items from your recipes.</li>
+  </ul>
+  <p>Ingredient lists come from the recipes in your book, so they grow as you add recipes. Ticking an ingredient also moves it to <b>Have</b> on your shopping list.</p>
+
+  <h2 id="planner">The Planner and Randomizer</h2>
+  <p>The Planner has two tabs: <b>This Week</b> and <b>Randomizer</b>.</p>
+
+  <h3>This Week</h3>
+  <p>Your planned meals for the week. Tap a meal to open its recipe, or the &#10005; to take it off the plan. <span class="btn">Clear the week</span> starts over. Removing a meal also removes the items it added to your shopping list.</p>
+
+  <h3>The Randomizer and recipe card packs</h3>
+  <p>Not sure what to cook? Open a <b>pack</b> and let Home Plate deal you some recipe cards, like opening a pack of baseball cards.</p>
+  <ol>
+    <li>On the Randomizer tab, tap <span class="btn">Add a starter pack</span> or <span class="btn">Create a pack</span>. You can keep up to 12 packs.</li>
+    <li>For each pack, choose a <b>name</b>, a <b>design</b>, <b>Meals per pack</b> (1 to 7), a <b>Max difficulty</b>, and whether it should use <b>Only recipes I can make</b> (every ingredient ticked in My Kitchen).</li>
+    <li>Tap a pack to rip it open. Swipe across the top, or just tap it.</li>
+    <li>Your pull appears. Tap <span class="btn">Accept</span> to keep all of the cards, or <span class="btn">Rip another pack</span> to try again.</li>
+    <li>Accepting puts the meals on <b>This Week</b> and adds their ingredients to your <b>Shopping List</b>. Ingredients you are missing go under To Buy, and ones already in My Kitchen go under Have.</li>
+  </ol>
+  <p>If a pack comes up empty, nothing in your book matches its rules yet. Tick more items in My Kitchen, or edit the pack to allow harder recipes or any recipe.</p>
+
+  <h2 id="shop">The Shopping List</h2>
+  <p>The list has two tabs: <b>To Buy</b> and <b>Have</b>. Items arrive three ways: from meals you accept in the Planner, from the <span class="btn">Add to shopping list</span> button on any recipe, and by typing anything you need into the box at the top.</p>
+
+  <h3>Working with items</h3>
+  <ul>
+    <li>Tap the checkbox to check an item off as you put it in your cart.</li>
+    <li>Tap the <b>&#10003;</b> on an item that came from a recipe to say <b>&ldquo;I already have this.&rdquo;</b> It moves to Have and into My Kitchen.</li>
+    <li>Tap the <b>&#10005;</b> to remove a single item. On the Have tab, a cart button moves an item back to To Buy.</li>
+    <li><span class="btn">Remove checked items</span> and <span class="btn">Clear list</span> need a second tap to confirm.</li>
+  </ul>
+
+  <h3>By store section</h3>
+  <p>Switch between <b>By store section</b> and <b>A&ndash;Z</b>. In store-section view, items are grouped the way a grocery store is laid out: Produce, Bakery, Meat &amp; Seafood, Dairy &amp; Eggs, Frozen, Canned &amp; Jarred, Pasta, Rice &amp; Dry Goods, Baking, Spices, Oils, Sauces &amp; Condiments, Drinks, Household and Other.</p>
+  <p>Home Plate guesses each item&rsquo;s section from its name. If it guesses wrong, use the small dropdown under the item to move it. <b>It remembers your choice</b> for that ingredient from then on, even after you clear the list.</p>
+
+  <h3>Share, print and export</h3>
+  <p>Tap the share icon at the top of the Shopping List. You can <b>print</b> it, <b>open it in a new window</b> as just the list, <b>email</b> it, <b>text</b> it, <b>copy</b> it, or use your device&rsquo;s <b>Share</b> sheet. Choose whether to include checked items, items you already have, amounts and recipe names, and whether to group by store section.</p>
+
+  <h2 id="store">Stores and aisles</h2>
+  <p>Tap <span class="btn">Stores &amp; aisles</span> on the Shopping List to set up how <i>your</i> grocery store is arranged.</p>
+  <div class="note"><b>Good to know</b>Home Plate can&rsquo;t look up a store&rsquo;s real aisles, because there is no free source for that. You type your aisles in once, and Home Plate remembers them.</div>
+  <ol>
+    <li><b>Name the store</b> (like Kroger) and put the sections in the order you walk through it, using the up and down arrows.</li>
+    <li>Add an <b>aisle or area</b> for each section, like <i>5</i> (shown as &ldquo;Aisle 5&rdquo;) or <i>Back wall</i>. These show as tags on the section headings.</li>
+    <li>Use <span class="btn">Add store</span> for more stores, up to 8. When you have more than one, a store picker appears on your list so you can switch stores.</li>
+  </ol>
+  <h3>Aisles for individual items</h3>
+  <p>In store-section view, each item also has an <b>Aisle</b> box. Type &ldquo;9&rdquo; for olive oil and Home Plate remembers it <b>for that store</b>, so next week&rsquo;s list already knows. Inside each section, items sort by aisle so the list follows your walk. Printed and shared lists show the aisle next to the item.</p>
+
+  <h2 id="share">Sharing recipes</h2>
+  <p>Tap the <b>share icon</b> at the top of any recipe. What you see depends on whether the recipe is public.</p>
+  <table>
+    <tr><th>Option</th><th>What it does</th></tr>
+    <tr><td><b>Share&hellip;</b></td><td>Opens your device&rsquo;s own share sheet (when your device has one).</td></tr>
+    <tr><td><b>Send in Home Plate</b></td><td>Sends the recipe to another Home Plate user&rsquo;s mailbox.</td></tr>
+    <tr><td><b>Email</b> / <b>Text message</b></td><td>Opens your email or messages app with the recipe ready to send.</td></tr>
+    <tr><td><b>Make public and share link</b></td><td>Shown on your private recipes. A link only opens for other people if the recipe is public.</td></tr>
+  </table>
+  <p>A <b>public</b> recipe is shared as a link that opens that recipe in Home Plate. A <b>private</b> recipe is shared as plain text (the full recipe), so you can send it without making it public.</p>
+
+  <h2 id="msg">Messages, blocking and reporting</h2>
+  <h3>Sending a recipe to another cook</h3>
+  <p>Choose <span class="btn">Send in Home Plate</span> from the share dialog, then type the other person&rsquo;s <b>email address</b>. They must already have signed in to Home Plate with that Google account. You can add a short note. Even private recipes can be sent; the other person gets their own copy of what you sent.</p>
+  <h3>Your mailbox</h3>
+  <p>Open <b>Messages</b> from the profile menu. <b>Inbox</b> shows what people sent you (the unread count shows on the menu), and <b>Sent</b> shows what you sent. Open a message to read it, then:</p>
+  <ul>
+    <li><span class="btn">Save to My Recipes</span> keeps a private copy in your book.</li>
+    <li><span class="btn">Edit first, then save</span> lets you change it before saving.</li>
+    <li>The original creator stays credited on every copy.</li>
+    <li><span class="btn">Unsend</span> removes a message you sent; <span class="btn">Delete message</span> removes one you received.</li>
+  </ul>
+  <h3>Blocking and reporting</h3>
+  <ul>
+    <li><span class="btn">Block sender</span> stops that person from sending you anything more. Tap twice to confirm.</li>
+    <li><span class="btn">Report</span> on a message, or on any public recipe you did not create, flags it for review. You can report a given recipe or message only once.</li>
+    <li>The app&rsquo;s administrator reviews reports and can remove a public recipe that breaks the rules.</li>
+  </ul>
+
+  <h2 id="account">Your account and your data</h2>
+  <p>Open <b>My Profile</b> from the profile menu to see your account. Home Plate stores only what it needs: your recipes, kitchen, planner, packs, shopping list, stores and messages. Read the <b>Privacy Policy</b> and <b>Terms</b> any time from the link at the bottom of the app or on your profile.</p>
+  <h3>Deleting your account</h3>
+  <p>On My Profile, <span class="btn red">Delete my account and data</span> permanently removes your account and everything stored with it. You will be asked to type <b>DELETE</b> and to sign in with Google again to confirm. <b>This cannot be undone.</b></p>
+
+  <h2 id="help">Troubleshooting and FAQ</h2>
+  <h3>Gemini says it is busy, or an import fails</h3>
+  <p>The AI service is sometimes overloaded. Wait a moment and try again. Some web pages can&rsquo;t be read; if a link fails, try the <b>From photos</b> option with a screenshot, or <b>Type it in</b>.</p>
+  <h3>The sign-in window does not appear</h3>
+  <p>Allow pop-ups for the Home Plate site and try again. If you use a content blocker, pause it for this site.</p>
+  <h3>I can&rsquo;t send a recipe to someone</h3>
+  <p>Check the spelling of their email, and ask them to sign in to Home Plate once with that Google account. If they have blocked you, the message will not go through.</p>
+  <h3>I changed devices and my list is empty</h3>
+  <p>Sign in with the same Google account. Anything saved to your account follows you. Guest setups live only in the browser where they were created.</p>
+  <h3>A recipe I added is missing from All Recipes</h3>
+  <p>Check the filters: a category or the &ldquo;Only recipes I can make&rdquo; box can hide it. Tap the sliders button and clear them.</p>
+  <h3>Still stuck?</h3>
+  <p>Email <a href="mailto:tdesmond12@gmail.com">tdesmond12@gmail.com</a> and describe what you were doing and what you saw. A screenshot helps.</p>
+
+  <footer>Home Plate Recipe Book User Guide &middot; Updated November 23, 2026 &middot; <a href="../">Open the app</a></footer>
+</main>
+</body>
+</html>
