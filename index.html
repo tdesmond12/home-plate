@@ -772,6 +772,7 @@
   .shop-item .week-x { margin-top: 7px; }
   .shop-item .week-x + .week-x { margin-left: -2px; }
   .shop-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  [hidden] { display: none !important; }
   .shop-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 10px; }
   .shop-tools .seg { flex: 1 1 210px; margin: 0; }
   .shop-tools .seg button { padding: 8px 10px; font-size: 14px; }
@@ -1408,14 +1409,18 @@
     c.appendChild(row); return c;
   }
   function creditCard(r) {
-    const url = r.sourceUrl ? safeUrl(r.sourceUrl) : '';
-    if (!r.sourceName && !url && !r.sourceNote) return null;
+    const url = r.sourceUrl ? safeUrl(r.sourceUrl) : '', lnk = r.linkUrl ? safeUrl(r.linkUrl) : '';
+    if (!r.sourceName && !url && !r.sourceNote && !lnk) return null;
     const c = cardEl('i-book', 'Recipe Credit', false);
-    const p = el('p', 'credit'); p.appendChild(document.createTextNode('Original recipe by ')); p.appendChild(el('b', null, r.sourceName || (url ? hostOf(url) : r.sourceNote))); c.appendChild(p);
+    if (r.sourceName || url || r.sourceNote) { const p = el('p', 'credit'); p.appendChild(document.createTextNode('Original recipe by ')); p.appendChild(el('b', null, r.sourceName || (url ? hostOf(url) : r.sourceNote))); c.appendChild(p); }
     if (url) {
       const q = el('p', 'credit-link'); q.appendChild(document.createTextNode('Source: '));
       const a = el('a', null, hostOf(url) || url); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer nofollow'; q.appendChild(a); c.appendChild(q);
     } else if (r.sourceNote && r.sourceName) c.appendChild(el('p', 'credit-link', 'Source: ' + r.sourceNote));
+    if (lnk && lnk !== url) {
+      const q = el('p', 'credit-link'); q.appendChild(document.createTextNode('Original link: '));
+      const a = el('a', null, (hostOf(lnk) || lnk) + ' \u2197'); a.href = lnk; a.target = '_blank'; a.rel = 'noopener noreferrer nofollow'; q.appendChild(a); c.appendChild(q);
+    }
     if (r.importedFrom === 'shared') c.appendChild(el('p', 'credit-note', 'Shared with you through Home Plate.'));
     else if (r.importedFrom) c.appendChild(el('p', 'credit-note', 'Imported with Gemini from ' + (r.importedFrom === 'link' ? 'a web page' : 'photos') + '. See the original for the full recipe and story.'));
     return c;
@@ -1763,6 +1768,7 @@
     L.push('', 'INGREDIENTS'); (r.ingredients || []).forEach(t => L.push('• ' + t));
     L.push('', 'DIRECTIONS'); (r.steps || []).forEach((t, i) => L.push((i + 1) + '. ' + t));
     if (r.sourceName) L.push('', 'Original recipe by ' + r.sourceName + (r.sourceUrl ? ' (' + r.sourceUrl + ')' : ''));
+    if (r.linkUrl && r.linkUrl !== r.sourceUrl) L.push('', 'Original link: ' + r.linkUrl);
     L.push('', 'Shared from Home Plate Recipe Book');
     return L.join('\n');
   }
@@ -2985,6 +2991,13 @@
       lockNote.hidden = !(F.cname.readOnly || F.csrc.readOnly); startOver.hidden = !!EDITING || lockNote.hidden;
     }
     addBody.appendChild(cr); if (EDITING) cr.hidden = !(EDITING.sourceName || EDITING.sourceUrl || EDITING.sourceNote);
+    // ---- link to the original (for recipes typed in from a picture). Never locked: the owner can add or change it any time.
+    const lk = cardEl('i-book', 'Link to the Original', false);
+    F.rlink = textIn('url', 'https://\u2026', 500); F.rlink.inputMode = 'url'; F.rlink.autocapitalize = 'off'; F.rlink.autocomplete = 'off';
+    lk.appendChild(field('Web address (optional)', F.rlink, 'Got a link for this recipe, like the post or page the picture came from? Add it here so you can get back to the original. You can change it any time.', false));
+    addBody.appendChild(lk);
+    function updateLinkVis() { lk.hidden = !(S.mode === 'photos' || S.imported === 'photos' || (EDITING && (EDITING.importedFrom === 'photos' || EDITING.linkUrl))); }
+    if (EDITING && EDITING.linkUrl) F.rlink.value = EDITING.linkUrl;
     function needCredit() { return S.mode !== 'type' || !!S.imported; }
     function updateCreditReq() {
       const need = needCredit(); cnameF.mark.hidden = csrcF.mark.hidden = !need;
@@ -3004,7 +3017,7 @@
       S.mode = m;
       segBtns.forEach(b => { const on = b.dataset.mode === m; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
       imp.hidden = m === 'type'; linkBox.hidden = m !== 'link'; photoBox.hidden = m !== 'photos';
-      setStatus(''); updateCreditReq();
+      setStatus(''); updateCreditReq(); updateLinkVis();
     }
 
     // ---- Gemini import
@@ -3018,7 +3031,7 @@
       F.cname.value = d.creatorName || (req.mode === 'link' ? d.sourceName : '');   // photos: the person must be named by you if Gemini can't find them
       F.csrc.value = req.mode === 'link' ? req.url : (d.sourceUrl || d.sourceName || '');
       F.cname.dataset.lock = F.cname.value ? '1' : ''; F.csrc.dataset.lock = F.csrc.value ? '1' : ''; setLocks();
-      S.imported = req.mode; drawCats(); updateCreditReq(); updatePreview();
+      S.imported = req.mode; drawCats(); updateCreditReq(); updatePreview(); updateLinkVis();
     }
     async function runImport() {
       if (S.busy) return; setStatus('');
@@ -3055,7 +3068,13 @@
       if (!title) { err.textContent = 'Give the recipe a name.'; F.title.focus(); return; }
       if (!ingredients.length) { err.textContent = 'Add at least one ingredient.'; F.ings.focus(); return; }
       if (!steps.length) { err.textContent = 'Add at least one direction.'; F.steps.focus(); return; }
-      const badText = cleanCheck([['the recipe name', title], ['the description', F.blurb.value], ['the ingredients', ingredients.join('\n')], ['the directions', steps.join('\n')], ['the creator name', EDITING ? '' : cname], ['the source', EDITING ? '' : srcRaw]]);
+      let rlinkUrl = '';
+      if (!lk.hidden && F.rlink.value.trim()) {
+        const pl = parseSource(F.rlink.value);
+        if (!pl.url || pl.url.length > 500) { err.textContent = 'The original link needs to be a full web address, like https://example.com/recipe'; F.rlink.focus(); return; }
+        rlinkUrl = pl.url;
+      }
+      const badText = cleanCheck([['the recipe name', title], ['the description', F.blurb.value], ['the ingredients', ingredients.join('\n')], ['the directions', steps.join('\n')], ['the creator name', EDITING ? '' : cname], ['the source', EDITING ? '' : srcRaw], ['the link', F.rlink.value]]);
       if (badText) { err.textContent = badText; return; }
       if (needCredit() && (!cname || (!srcRaw && S.imported !== 'shared'))) { err.textContent = 'Please credit the original creator and the website or source.'; (cname ? F.csrc : F.cname).focus(); return; }
       const src = parseSource(srcRaw);
@@ -3065,6 +3084,7 @@
         const orig = EDITING, ingChanged = JSON.stringify(orig.ingredients || []) !== JSON.stringify(ingredients);
         const upd = Object.assign({}, orig, { title, blurb: F.blurb.value.trim().slice(0, 400), prep: clampInt(F.prep.value, 0, 9999, 0), cook: clampInt(F.cook.value, 0, 9999, 0), servings: clampInt(F.serv.value, 1, 999, 1),
           rookie: S.rookie, cardStyle: S.style, visibility: S.vis, tool: S.tool, difficulty: S.diff, categories: S.cats.slice(), ingredients, steps });
+        if (!lk.hidden) { if (rlinkUrl) upd.linkUrl = rlinkUrl; else delete upd.linkUrl; }
         save.disabled = true; const lab0 = save.textContent;
         try {
           save.textContent = 'Saving…';
@@ -3082,6 +3102,7 @@
         categories: S.cats.slice(), ingredients, steps, createdAt: Date.now() };
       if (cname) rec.sourceName = cname;
       if (src.url) rec.sourceUrl = src.url; else if (src.note) rec.sourceNote = src.note;
+      if (rlinkUrl) rec.linkUrl = rlinkUrl;
       const via = S.imported || (S.mode !== 'type' ? S.mode : null); if (via) rec.importedFrom = via;
       save.disabled = true; err.textContent = '';
       const saveLabel = save.textContent;
@@ -3985,7 +4006,7 @@
   /* ===== Versioning / cache-busting =====
      Bump APP_VERSION on every upload. Running copies compare themselves to the
      live index.html (fetched with no-store) and reload once if it differs. */
-  const APP_VERSION = '2026-11-15.41';
+  const APP_VERSION = '2026-11-22.42';
   (function () {
     const label = document.getElementById('appVer');
     if (label) label.textContent = 'Home Plate v' + APP_VERSION;

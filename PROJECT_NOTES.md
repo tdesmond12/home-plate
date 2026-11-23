@@ -2,7 +2,7 @@
 
 Live: https://tdesmond12.github.io/home-plate/  |  Firebase project: `home-plate-3caaa`
 Admin account: tdesmond12@gmail.com
-Last version noted here: 2026-11-15.41 (`APP_VERSION` in the versioning script; bump on every upload).
+Last version noted here: 2026-11-22.42 (`APP_VERSION` in the versioning script; bump on every upload).
 
 ## What it is
 Baseball/cooking-themed recipe book. One self-contained `index.html` (vanilla HTML/CSS/JS, no build tools needed to run).
@@ -109,3 +109,9 @@ Attach `index.html`, this file and `firestore.rules`, and say "continue Home Pla
 - Ingredient memory `shopMem` (users/{uid}.shopMemory): `sec` = ingredient -> section (all stores), `aisle` = store -> ingredient -> aisle text. Keyed by `canonKey(name)`, so it survives clearing the list. Stored as arrays of objects (`[{k,s}]`, `[{st,k,a}]`), not maps, because setDoc merge would otherwise never delete removed keys.
 - Within a section, items sort by their remembered aisle; exports show "(Aisle 9)" per item.
 - Known gaps: guest data (stores, memory) is not copied on first sign-in; memory is capped (600 sections, 500 aisles per store).
+
+## Editable original link for picture recipes (v42)
+- New optional recipe field `linkUrl` (https URL, max 500). Shown in Add Recipe when importing from photos, and when editing a recipe that was imported from photos or already has a link. Never locked, so the owner can add, change or clear it any time. It is separate from the locked credit fields (`sourceName/sourceUrl/sourceNote`), so no Firestore rules change was needed.
+- Displayed on the recipe as "Original link: host" inside the Recipe Credit card, and included in the plain-text share.
+- Fixed: the "Type it in / From a link / From photos" tabs were visible while editing a recipe (the `.seg` display rule overrode the `hidden` attribute). Added a global `[hidden] { display: none !important; }`.
+- Not covered: the link is not carried in in-app message snapshots; typed-in recipes (not from a picture) don't show the field.
