@@ -776,6 +776,12 @@
   .help-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
   .help-acts a { text-decoration: none; display: inline-block; text-align: center; }
   #helpFoot { color: var(--navy); font-weight: 600; }
+  .macro-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); gap: 6px; margin: 4px 0 6px; }
+  .macro { text-align: center; background: #fff; border: 1.5px solid var(--line); border-radius: 14px; padding: 9px 2px 7px; min-width: 0; }
+  .macro b { display: block; font-family: Georgia, 'Times New Roman', serif; font-size: 20px; line-height: 1.1; color: var(--navy); }
+  .macro span { display: block; margin-top: 3px; font-size: 10.5px; letter-spacing: .03em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .macro.cal { border-color: var(--red); } .macro.cal b { color: var(--red); }
+  .macro-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
   .shop-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 10px; }
   .shop-tools .seg { flex: 1 1 210px; margin: 0; }
   .shop-tools .seg button { padding: 8px 10px; font-size: 14px; }
@@ -1608,6 +1614,20 @@
     r.categories = list; dbSaveRecipe(r, { categories: list });
     renderRecipe(); renderCategories(); renderBook();
   }
+  /* ---- Macros: optional nutrition per serving, entered by hand (or read from a page that states it). Stored as recipe.macros = { cal, p, c, f }. ---- */
+  const MACRO_FIELDS = [['cal', 'Calories', '', 9999], ['p', 'Protein', 'g', 999], ['c', 'Carbs', 'g', 999], ['f', 'Fat', 'g', 999]];
+  function cleanMacros(m) {
+    if (!m || typeof m !== 'object') return null; const o = {};
+    MACRO_FIELDS.forEach(([k, , , max]) => { const v = m[k]; if (v === '' || v == null) return; const n = Math.round(Number(v)); if (Number.isFinite(n) && n >= 0 && n <= max) o[k] = n; });
+    return Object.keys(o).length ? o : null;
+  }
+  const macroLine = m => MACRO_FIELDS.filter(([k]) => m[k] != null).map(([k, l, u]) => k === 'cal' ? m[k] + ' calories' : m[k] + ' g ' + l.toLowerCase()).join(' · ');
+  function nutritionCard(r) {
+    const m = cleanMacros(r.macros); if (!m) return null;
+    const c = cardEl('i-pie', 'Nutrition per Serving', false), g = el('div', 'macro-grid');
+    MACRO_FIELDS.forEach(([k, l, u]) => { if (m[k] == null) return; const t = el('div', 'macro' + (k === 'cal' ? ' cal' : '')); t.appendChild(el('b', null, String(m[k]) + (u || ''))); t.appendChild(el('span', null, l)); g.appendChild(t); });
+    c.appendChild(g); c.appendChild(el('p', 'f-hint', 'Approximate, per serving. These numbers come from the recipe’s creator, not a lab.')); return c;
+  }
   function renderRecipe() {
     const body = document.getElementById('recipeBody'); body.textContent = '';
     const r = RECIPES.find(x => x.id === currentRecipe);
@@ -1672,6 +1692,7 @@
     const dc = cardEl('i-spatula', 'Directions', false); const ol = el('ol', 'steps');
     r.steps.forEach(t => ol.appendChild(el('li', null, t)));
     dc.appendChild(ol); body.appendChild(dc);
+    { const nc = nutritionCard(r); if (nc) body.appendChild(nc); }
     { const crc = creditCard(r); if (crc) body.appendChild(crc); }
     body.appendChild(recipeFooter(r));
   }
@@ -1771,6 +1792,7 @@
     if (r.blurb) L.push('', r.blurb);
     L.push('', 'INGREDIENTS'); (r.ingredients || []).forEach(t => L.push('• ' + t));
     L.push('', 'DIRECTIONS'); (r.steps || []).forEach((t, i) => L.push((i + 1) + '. ' + t));
+    { const mm = cleanMacros(r.macros); if (mm) L.push('', 'PER SERVING (approx.): ' + macroLine(mm)); }
     if (r.sourceName) L.push('', 'Original recipe by ' + r.sourceName + (r.sourceUrl ? ' (' + r.sourceUrl + ')' : ''));
     if (r.linkUrl && r.linkUrl !== r.sourceUrl) L.push('', 'Original link: ' + r.linkUrl);
     L.push('', 'Shared from Home Plate Recipe Book');
@@ -2928,6 +2950,16 @@
     F.ings = el('textarea'); F.ings.placeholder = '2 cups flour\n1 tsp salt\n...'; det.appendChild(field('Ingredients', F.ings, 'One per line.', true));
     F.steps = el('textarea'); F.steps.placeholder = 'Heat the oven to 400F.\nMix the dry ingredients.\n...'; det.appendChild(field('Directions', F.steps, 'One step per line.', true));
     addBody.appendChild(det);
+    const nu = cardEl('i-pie', 'Nutrition per Serving (optional)', false), mg = el('div', 'macro-form');
+    F.mcal = numIn('450'); F.mp = numIn('30'); F.mc = numIn('40'); F.mf = numIn('15');
+    mg.appendChild(field('Calories', F.mcal)); mg.appendChild(field('Protein (g)', F.mp)); mg.appendChild(field('Carbs (g)', F.mc)); mg.appendChild(field('Fat (g)', F.mf));
+    nu.appendChild(mg); nu.appendChild(el('p', 'f-hint', 'Per serving. Use the numbers from the recipe or your own count. Approximate is fine, and any box can stay blank.')); addBody.appendChild(nu);
+    { const m0 = cleanMacros(((EDITING || PRE) || {}).macros); if (m0) { F.mcal.value = m0.cal != null ? m0.cal : ''; F.mp.value = m0.p != null ? m0.p : ''; F.mc.value = m0.c != null ? m0.c : ''; F.mf.value = m0.f != null ? m0.f : ''; } }
+    function readMacros() {
+      const raw = { cal: F.mcal.value, p: F.mp.value, c: F.mc.value, f: F.mf.value };
+      for (const [k, l, , max] of MACRO_FIELDS) { const v = String(raw[k]).trim(); if (v === '') continue; const n = Number(v); if (!Number.isFinite(n) || n < 0 || n > max) return { error: l + ' should be a number from 0 to ' + max + '.' }; }
+      return { val: cleanMacros(raw) };
+    }
 
     // ---- organize
     const org = cardEl('i-tag', 'Organize', false);
@@ -3028,6 +3060,7 @@
     function applyImported(d, req) {
       F.title.value = d.title; F.blurb.value = d.description;
       F.prep.value = d.prep || ''; F.cook.value = d.cook || ''; F.serv.value = d.servings || '';
+      { const m1 = d.macros || {}; F.mcal.value = m1.cal != null ? m1.cal : ''; F.mp.value = m1.p != null ? m1.p : ''; F.mc.value = m1.c != null ? m1.c : ''; F.mf.value = m1.f != null ? m1.f : ''; }
       F.ings.value = d.ingredients.join('\n'); F.steps.value = d.steps.join('\n');
       const names = allCats().map(c => c.name);
       S.cats = []; d.suggestedCategories.forEach(n => { const hit = names.find(x => x.toLowerCase() === n.toLowerCase()); if (hit && !S.cats.includes(hit)) S.cats.push(hit); });
@@ -3078,6 +3111,7 @@
         if (!pl.url || pl.url.length > 500) { err.textContent = 'The original link needs to be a full web address, like https://example.com/recipe'; F.rlink.focus(); return; }
         rlinkUrl = pl.url;
       }
+      const mac = readMacros(); if (mac.error) { err.textContent = mac.error; F.mcal.focus(); return; }
       const badText = cleanCheck([['the recipe name', title], ['the description', F.blurb.value], ['the ingredients', ingredients.join('\n')], ['the directions', steps.join('\n')], ['the creator name', EDITING ? '' : cname], ['the source', EDITING ? '' : srcRaw], ['the link', F.rlink.value]]);
       if (badText) { err.textContent = badText; return; }
       if (needCredit() && (!cname || (!srcRaw && S.imported !== 'shared'))) { err.textContent = 'Please credit the original creator and the website or source.'; (cname ? F.csrc : F.cname).focus(); return; }
@@ -3089,6 +3123,7 @@
         const upd = Object.assign({}, orig, { title, blurb: F.blurb.value.trim().slice(0, 400), prep: clampInt(F.prep.value, 0, 9999, 0), cook: clampInt(F.cook.value, 0, 9999, 0), servings: clampInt(F.serv.value, 1, 999, 1),
           rookie: S.rookie, cardStyle: S.style, visibility: S.vis, tool: S.tool, difficulty: S.diff, categories: S.cats.slice(), ingredients, steps });
         if (!lk.hidden) { if (rlinkUrl) upd.linkUrl = rlinkUrl; else delete upd.linkUrl; }
+        if (mac.val) upd.macros = mac.val; else delete upd.macros;
         save.disabled = true; const lab0 = save.textContent;
         try {
           save.textContent = 'Saving…';
@@ -3107,6 +3142,7 @@
       if (cname) rec.sourceName = cname;
       if (src.url) rec.sourceUrl = src.url; else if (src.note) rec.sourceNote = src.note;
       if (rlinkUrl) rec.linkUrl = rlinkUrl;
+      if (mac.val) rec.macros = mac.val;
       const via = S.imported || (S.mode !== 'type' ? S.mode : null); if (via) rec.importedFrom = via;
       save.disabled = true; err.textContent = '';
       const saveLabel = save.textContent;
@@ -3284,13 +3320,14 @@
     if (!dbUserReady()) throw new Error('Please sign in first');
     const catList = ctx.categories.join('; '), toolList = ctx.tools.map(t => t.id + ' = ' + t.name).join('; ');
     const rules = 'Return ONLY one JSON object (no markdown) with exactly these keys:\n' +
-      '{"title": string, "description": string, "prepMinutes": number, "cookMinutes": number, "servings": number, "ingredients": [string], "steps": [string], "suggestedCategories": [string], "suggestedTool": string, "creatorName": string, "sourceName": string, "sourceUrl": string}\n' +
+      '{"title": string, "description": string, "prepMinutes": number, "cookMinutes": number, "servings": number, "ingredients": [string], "steps": [string], "suggestedCategories": [string], "suggestedTool": string, "creatorName": string, "sourceName": string, "sourceUrl": string, "nutrition": {"calories": number, "proteinGrams": number, "carbsGrams": number, "fatGrams": number}}\n' +
       'Rules:\n' +
       '- Use only what the source shows. Do not invent ingredients, amounts, times or steps. Keep amounts exactly as written.\n' +
       '- description: one or two plain sentences about the dish, in your own words.\n' +
       '- ingredients: one string per ingredient line, as written (amount and item).\n' +
       '- steps: one string per step, without numbers. Rewrite each step in your own short, plain words (one or two sentences). Do not copy sentences from the source.\n' +
-      '- Leave out life stories, ads, comments, reviews and nutrition facts.\n' +
+      '- Leave out life stories, ads, comments and reviews.\n' +
+      '- nutrition: copy the numbers PER SERVING only if the source clearly states them per serving. Never estimate or calculate them. Use 0 for any value that is not stated, and 0 for all four if the source only gives totals for the whole recipe.\n' +
       '- suggestedCategories: up to 5, chosen ONLY from this list: ' + catList + '\n' +
       '- suggestedTool: the single best id from this list, or "": ' + toolList + '\n' +
       '- creatorName: the person credited as the author of the recipe (blog author, cookbook author, chef). "" if not shown.\n' +
@@ -3313,6 +3350,7 @@
     const out = { title: gStr(d.title), description: gStr(d.description), prep: gNum(d.prepMinutes), cook: gNum(d.cookMinutes), servings: gNum(d.servings),
       ingredients: gList(d.ingredients), steps: gList(d.steps), suggestedCategories: gList(d.suggestedCategories), suggestedTool: gStr(d.suggestedTool),
       creatorName: gStr(d.creatorName), sourceName: gStr(d.sourceName), sourceUrl: gStr(d.sourceUrl) };
+    { const nn = d.nutrition && typeof d.nutrition === 'object' ? d.nutrition : {}, mm = cleanMacros({ cal: gNum(nn.calories) || null, p: gNum(nn.proteinGrams) || null, c: gNum(nn.carbsGrams) || null, f: gNum(nn.fatGrams) || null }); if (mm) out.macros = mm; }
     if (!out.ingredients.length && !out.steps.length) throw new Error('not_a_recipe');
     return out;
   }
@@ -3496,6 +3534,7 @@
     if (r.sourceName) o.sourceName = String(r.sourceName).slice(0, 120);
     if (r.sourceUrl) o.sourceUrl = String(r.sourceUrl).slice(0, 500); else if (r.sourceNote) o.sourceNote = String(r.sourceNote).slice(0, 200);
     if (Array.isArray(r.ingKeys)) o.ingKeys = r.ingKeys.slice(0, 150);
+    { const mm = cleanMacros(r.macros); if (mm) o.macros = mm; }
     return o;
   }
   async function sendRecipeMessage(r, emailRaw, noteRaw) {
@@ -3562,7 +3601,7 @@
     const x = m.recipe || {}, names = allCats().map(c => c.name);
     return { title: x.title, blurb: x.blurb || '', prep: x.prep || 0, cook: x.cook || 0, servings: x.servings || 1, difficulty: x.difficulty || 0, tool: toolById(x.tool) ? x.tool : '',
       rookie: !!x.rookie, cardStyle: x.cardStyle || 'classic', categories: (x.categories || []).filter(n => names.includes(n)), ingredients: (x.ingredients || []).slice(), steps: (x.steps || []).slice(),
-      sourceName: x.sourceName || x.byName || m.fromName || '', sourceUrl: x.sourceUrl || '', sourceNote: x.sourceNote || '', messageId: m.id };
+      sourceName: x.sourceName || x.byName || m.fromName || '', sourceUrl: x.sourceUrl || '', sourceNote: x.sourceNote || '', macros: cleanMacros(x.macros), messageId: m.id };
   }
   async function markMessageSaved(msgId, recipeId) {
     const m = inbox.find(x => x.id === msgId); if (!m) return;
@@ -3577,6 +3616,7 @@
       visibility: 'private', tool: p.tool, difficulty: p.difficulty, categories: p.categories, ingredients: p.ingredients, steps: p.steps, createdAt: Date.now(), importedFrom: 'shared' };
     if (p.sourceName) rec.sourceName = p.sourceName;
     if (p.sourceUrl) rec.sourceUrl = p.sourceUrl; else if (p.sourceNote) rec.sourceNote = p.sourceNote;
+    if (p.macros) rec.macros = p.macros;
     if (Array.isArray(x.ingKeys)) rec.ingKeys = x.ingKeys.filter(k => typeof k === 'string').slice(0, 150);
     try { await dbApi.setDoc(dbApi.doc(fbDb, 'recipes', id), rec); }
     catch (e) { console.error(e); toast('Couldn’t save it (' + (e.code || 'error') + ').'); return; }
@@ -3739,12 +3779,13 @@
     body.appendChild(el('p', 'mail-meta', (mine ? 'Sent to ' + (m.toName || 'a chef') : 'From ' + (m.fromName || 'someone')) + ' · ' + mailDate(m.createdAt)));
     if (m.note) body.appendChild(el('blockquote', 'mail-note', m.note));
     const view = { id: 'msg', title: x.title, blurb: x.blurb, prep: x.prep || 0, cook: x.cook || 0, servings: x.servings || 1, rookie: !!x.rookie, cardStyle: x.cardStyle, categories: x.categories || [], difficulty: x.difficulty || 0, tool: x.tool,
-      ingredients: x.ingredients || [], steps: x.steps || [], sourceName: x.sourceName || x.byName, sourceUrl: x.sourceUrl, sourceNote: x.sourceNote };
+      ingredients: x.ingredients || [], steps: x.steps || [], sourceName: x.sourceName || x.byName, sourceUrl: x.sourceUrl, sourceNote: x.sourceNote, macros: x.macros };
     { const cw = cellWrap(bbCard(view, true)); cw.classList.add('static'); body.appendChild(cw); }
     body.appendChild(statsBack(view));
     const ic = cardEl('i-jar', 'Ingredients', true); const ul = el('ul', 'ingredients');
     view.ingredients.forEach(t => { const li = el('li'); li.appendChild(el('span', null, t)); ul.appendChild(li); }); ic.appendChild(ul); body.appendChild(ic);
     const dc = cardEl('i-spatula', 'Directions', false); const ol = el('ol', 'steps'); view.steps.forEach(t => ol.appendChild(el('li', null, t))); dc.appendChild(ol); body.appendChild(dc);
+    { const nc = nutritionCard(view); if (nc) body.appendChild(nc); }
     { const crc = creditCard(view); if (crc) body.appendChild(crc); }
     const acts = el('div', 'mail-acts');
     if (!mine) {
@@ -4010,7 +4051,7 @@
   /* ===== Versioning / cache-busting =====
      Bump APP_VERSION on every upload. Running copies compare themselves to the
      live index.html (fetched with no-store) and reload once if it differs. */
-  const APP_VERSION = '2026-11-23.43';
+  const APP_VERSION = '2026-11-29.44';
   (function () {
     const label = document.getElementById('appVer');
     if (label) label.textContent = 'Home Plate v' + APP_VERSION;

@@ -120,3 +120,10 @@ Attach `index.html`, this file and `firestore.rules`, and say "continue Home Pla
 - `docs/index.html` is the user guide (also the docs site at https://tdesmond12.github.io/home-plate/docs/). `docs/Home-Plate-User-Guide.pdf` is rendered from that same page with headless Chrome: `google-chrome --headless=new --no-sandbox --no-pdf-header-footer --print-to-pdf=docs/Home-Plate-User-Guide.pdf file:///.../docs/index.html`. Print styles and page numbers live in the page's own CSS (`@page`, `@media print`).
 - Update the guide when features change (edit the HTML, bump the "Covers app version" line, re-render the PDF).
 - The app links to it from My Profile (Help & User Guide card: `#helpLink`, `#helpPdf`) and from the footer (`#helpFoot`). Links are relative (`docs/`), so they work on GitHub Pages.
+
+## v44 — Nutrition per serving (macros)
+- Optional `macros` map on recipes: `{cal, p, c, f}` (any subset; calories 0–9999, grams 0–999). Absent when empty. No Firestore rules change (recipes/`recipe` maps have no key whitelist).
+- Add/Edit form: "Nutrition per Serving (optional)" card. Editing with all boxes cleared deletes the key.
+- Gemini import fills macros ONLY when the source states per-serving numbers (never estimated; zeros ignored).
+- Shown as tiles after Directions (recipe view and message view), in `recipeText` ("PER SERVING (approx.)"), in message snapshots, and copied when saving a shared recipe.
+- Existing recipes get macros by editing them. Possible follow-ups: Gemini "estimate macros" button, weekly planner totals.
