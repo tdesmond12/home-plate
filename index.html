@@ -2190,7 +2190,8 @@
     if (!p || typeof p !== 'object') return null;
     const n = Math.round(+p.count), d = Math.round(+p.maxDiff);
     return { id: cleanStr(p.id, 40) || newPackId(), name: cleanStr(p.name, 28).trim() || 'My Pack', count: n >= 1 && n <= 7 ? n : 3, maxDiff: d >= 1 && d <= 5 ? d : 5,
-      kitchenOnly: !!p.kitchenOnly, art: PACK_ART.some(a => a.id === p.art) ? p.art : PACK_ART[0].id };
+      kitchenOnly: !!p.kitchenOnly, art: PACK_ART.some(a => a.id === p.art) ? p.art : PACK_ART[0].id,
+      cats: Array.isArray(p.cats) ? p.cats.map(c => cleanStr(c, 60).trim()).filter((c, i, a) => c && a.indexOf(c) === i).slice(0, 40) : [] };
   }
   const cleanPacks = v => cleanList(v, cleanPack).slice(0, 12);
   const cleanWeek = v => cleanList(v, m => m && typeof m.rid === 'string' ? { rid: cleanStr(m.rid, 80), title: cleanStr(m.title, 150) } : null).slice(0, 60);
@@ -2603,7 +2604,7 @@
   /* ---- Pack drawing ---- */
   const PACK_BODY_CLIP = (() => { const a = []; for (let i = 0; i <= 20; i++) a.push(i * 5 + '% ' + (i % 2 ? 15 : 18) + '%'); a.push('100% 100%', '0% 100%'); return 'polygon(' + a.join(',') + ')'; })();
   const PACK_FLAP_CLIP = (() => { const a = ['0% 0%', '100% 0%']; for (let i = 20; i >= 0; i--) a.push(i * 5 + '% ' + ((i % 2 ? 15 : 18) / 22 * 100).toFixed(2) + '%'); return 'polygon(' + a.join(',') + ')'; })();
-  const packSummary = p => p.count + (p.count === 1 ? ' meal' : ' meals') + ' · ' + (p.maxDiff >= 5 ? 'any difficulty' : 'up to ' + DIFF_LABELS[p.maxDiff]) + ' · ' + (p.kitchenOnly ? 'my kitchen only' : 'any recipe');
+  const packSummary = p => p.count + (p.count === 1 ? ' meal' : ' meals') + ' · ' + (p.maxDiff >= 5 ? 'any difficulty' : 'up to ' + DIFF_LABELS[p.maxDiff]) + ' · ' + ((p.cats || []).length ? (p.cats.length <= 2 ? p.cats.join(' or ') : p.cats.length + ' categories') : 'any category') + ' · ' + (p.kitchenOnly ? 'my kitchen only' : 'any recipe');
   function paintPack(pack, p) {
     const a = artOf(p.art); ['p1', 'p2', 'pa', 'pi', 'pt'].forEach(k => pack.style.setProperty('--' + k, a[k]));
     pack.querySelector('.pack-name').textContent = p.name; pack.querySelector('.pack-sub').textContent = p.count + (p.count === 1 ? ' card' : ' cards') + ' inside';
@@ -2621,7 +2622,7 @@
     paintPack(pack, p); return pack;
   }
   const rz = { state: 'shelf', pack: null, draw: [], seen: new Set(), edit: null, done: null, busy: false };
-  function poolFor(p) { const have = new Set(pantryKeys); return RECIPES.filter(r => diffFor(r) <= p.maxDiff && (!p.kitchenOnly || canMake(r, have))); }
+  function poolFor(p) { const have = new Set(pantryKeys); const cats = p.cats || []; return RECIPES.filter(r => diffFor(r) <= p.maxDiff && (!cats.length || (r.categories || []).some(c => cats.includes(c))) && (!p.kitchenOnly || canMake(r, have))); }
   function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   function pickDraw(p) {
     const pool = poolFor(p), want = Math.min(p.count, pool.length);
@@ -2680,7 +2681,7 @@
   /* ---- Randomizer screens ---- */
   function startOpen(p) { rz.pack = p; rz.seen = new Set(); rz.draw = []; rz.state = 'open'; renderPlanner(); }
   function startEdit(p) {
-    rz.edit = p ? Object.assign({}, p) : { id: null, name: '', count: 3, maxDiff: 5, kitchenOnly: false, art: PACK_ART[myPacks.length % PACK_ART.length].id };
+    rz.edit = p ? Object.assign({}, p, { cats: (p.cats || []).slice() }) : { id: null, name: '', count: 3, maxDiff: 5, kitchenOnly: false, cats: [], art: PACK_ART[myPacks.length % PACK_ART.length].id };
     rz.state = 'edit'; renderPlanner();
   }
   function rzShelf(body) {
@@ -2690,7 +2691,7 @@
       const row = el('div', 'rz-actions');
       const mk = el('button', 'btn-primary sm', 'Create a pack'); mk.type = 'button'; mk.addEventListener('click', () => startEdit(null));
       const st = el('button', 'btn-ghost', 'Add a starter pack'); st.type = 'button';
-      st.addEventListener('click', () => { myPacks.push({ id: newPackId(), name: 'Weeknight Pack', count: 3, maxDiff: 3, kitchenOnly: false, art: 'classic' }); savePacks(); renderPlanner(); });
+      st.addEventListener('click', () => { myPacks.push({ id: newPackId(), name: 'Weeknight Pack', count: 3, maxDiff: 3, kitchenOnly: false, cats: [], art: 'classic' }); savePacks(); renderPlanner(); });
       row.appendChild(mk); row.appendChild(st); c.appendChild(row); body.appendChild(c); return;
     }
     const grid = el('div', 'pack-shelf');
@@ -2731,6 +2732,23 @@
     const dBtns = [1, 2, 3, 4, 5].map(n => { const b = el('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', n + ' of 5, ' + DIFF_LABELS[n]); const ball = svgUse('i-ball'); ball.classList.add('ball'); b.appendChild(ball); b.addEventListener('click', () => { E.maxDiff = n; markD(); }); dp.appendChild(b); return b; });
     const markD = () => { dBtns.forEach((b, i) => { const on = i + 1 <= E.maxDiff; b.firstChild.classList.toggle('on', on); b.setAttribute('aria-checked', i + 1 === E.maxDiff); }); dl.textContent = E.maxDiff >= 5 ? 'Hall of Fame: any difficulty' : 'Up to ' + DIFF_LABELS[E.maxDiff]; paint(); }; markD();
     dwrap.appendChild(dp); dwrap.appendChild(dl); wrapF('Max difficulty', dwrap, 'Recipes harder than this stay out of the pack. Recipes with no rating still count.');
+    // categories
+    const cwrap = el('div'), cchips = el('div', 'chips'), csel = el('select'); csel.setAttribute('aria-label', 'Add a category to this pack');
+    const drawPC = () => {
+      cchips.textContent = '';
+      if (!E.cats.length) cchips.appendChild(el('span', 'f-hint', 'Any category'));
+      E.cats.slice().sort(cmp).forEach(name => {
+        const chip = el('span', 'chip'); chip.appendChild(el('span', null, name));
+        const xb = el('button', 'chip-x'); xb.type = 'button'; xb.setAttribute('aria-label', 'Remove ' + name); xb.appendChild(svgUse('i-x'));
+        xb.addEventListener('click', () => { E.cats = E.cats.filter(c => c !== name); drawPC(); }); chip.appendChild(xb); cchips.appendChild(chip);
+      });
+      csel.textContent = ''; const ph = el('option', null, 'Add a category…'); ph.value = ''; csel.appendChild(ph);
+      allCats().filter(c => !E.cats.includes(c.name)).forEach(c => { const o = el('option', null, c.name); o.value = c.name; csel.appendChild(o); });
+      csel.hidden = !allCats().some(c => !E.cats.includes(c.name));
+    };
+    csel.addEventListener('change', () => { if (csel.value && E.cats.length < 40) { E.cats.push(csel.value); drawPC(); } });
+    csel.style.marginTop = '10px'; cwrap.appendChild(cchips); cwrap.appendChild(csel); drawPC();
+    wrapF('Categories', cwrap, 'Add one or more. The pack only deals recipes from these categories, and a recipe needs just one of them. Leave it empty to draw from every category.');
     // kitchen
     const kr = el('label', 'rookie-row'), kc = el('input'); kc.type = 'checkbox'; kc.checked = E.kitchenOnly;
     const kt = el('span'); kt.appendChild(el('b', null, 'Only recipes I can make')); kt.appendChild(el('small', null, 'Every ingredient has to be ticked in My Kitchen. Left unticked, any recipe can come out.'));
@@ -2761,7 +2779,7 @@
       wireTear(stage, pack, pack.querySelector('.pack-flap'));
     } else {
       pack.classList.add('empty');
-      stage.appendChild(el('p', 'rz-meta', 'No recipes match this pack right now. ' + (p.kitchenOnly ? 'Tick more items in My Kitchen, or edit the pack to allow any recipe.' : 'Edit the pack to allow harder recipes.')));
+      stage.appendChild(el('p', 'rz-meta', 'No recipes match this pack right now. ' + (p.kitchenOnly ? 'Tick more items in My Kitchen, or edit the pack to allow any recipe.' : (p.cats || []).length ? 'Edit the pack to add more categories, or allow harder recipes.' : 'Edit the pack to allow harder recipes.')));
     }
     body.appendChild(stage);
     const row = el('div', 'rz-actions'); row.style.justifyContent = 'center'; row.appendChild(rzBack());
@@ -4092,7 +4110,7 @@
   /* ===== Versioning / cache-busting =====
      Bump APP_VERSION on every upload. Running copies compare themselves to the
      live index.html (fetched with no-store) and reload once if it differs. */
-  const APP_VERSION = '2026-11-29.45';
+  const APP_VERSION = '2026-11-29.46';
   (function () {
     const label = document.getElementById('appVer');
     if (label) label.textContent = 'Home Plate v' + APP_VERSION;

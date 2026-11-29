@@ -132,3 +132,9 @@ Attach `index.html`, this file and `firestore.rules`, and say "continue Home Pla
 - Add/Edit form: "Estimate with Gemini" button in the Nutrition card. Sends the ingredient lines + servings to `generateText`, fills the four boxes, sets `S.macroEst`. Saved as `macros.est = true`; typing in any box clears it. Recipe view says "Estimated by Gemini…" when `est` is set.
 - Planner > This Week: calories shown per meal; "Nutrition for the week" card sums one serving of each planned meal that has macros (and average calories per meal). Meals without macros are skipped and counted in the note.
 - No Firestore rules change.
+
+## v46 — Randomizer packs filter by category
+- Packs gain `cats` (array of category names, max 40; empty = any category). `cleanPack` normalizes it, so older packs load as "any category".
+- `poolFor(p)`: a recipe qualifies if it has at least one of the pack's categories (OR), plus the existing difficulty and My Kitchen filters.
+- Pack edit form has a Categories chip picker; the shelf summary shows the categories; the empty-pool message mentions categories.
+- No Firestore rules change (packs live in the users/{uid} doc as an array of maps).
