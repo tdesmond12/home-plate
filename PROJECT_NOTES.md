@@ -127,3 +127,8 @@ Attach `index.html`, this file and `firestore.rules`, and say "continue Home Pla
 - Gemini import fills macros ONLY when the source states per-serving numbers (never estimated; zeros ignored).
 - Shown as tiles after Directions (recipe view and message view), in `recipeText` ("PER SERVING (approx.)"), in message snapshots, and copied when saving a shared recipe.
 - Existing recipes get macros by editing them. Possible follow-ups: Gemini "estimate macros" button, weekly planner totals.
+
+## v45 — Estimate macros + weekly nutrition totals
+- Add/Edit form: "Estimate with Gemini" button in the Nutrition card. Sends the ingredient lines + servings to `generateText`, fills the four boxes, sets `S.macroEst`. Saved as `macros.est = true`; typing in any box clears it. Recipe view says "Estimated by Gemini…" when `est` is set.
+- Planner > This Week: calories shown per meal; "Nutrition for the week" card sums one serving of each planned meal that has macros (and average calories per meal). Meals without macros are skipped and counted in the note.
+- No Firestore rules change.
