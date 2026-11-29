@@ -570,7 +570,8 @@
   .del-acts .btn-danger { flex: 1; }
   .del-acts .btn-ghost { flex: 1; }
 
-  @media (max-width: 899px) { #book.cats-mode #bookSeg, #book.cats-mode .page-head { margin-right: 32px; } }
+  @media (max-width: 899px) { #book.cats-mode #bookSeg, #book.cats-mode .page-head, #book.rail-mode #bookSeg, #book.rail-mode .page-head, #book.rail-mode .subrow { margin-right: 32px; } #book.rail-mode #bookBody { margin-right: 32px; } }
+  @media (min-width: 900px) { #book.rail-mode #bookBody { margin-right: 40px; } }
 
   /* ================= Home plate "Add" button ================= */
   .view-tog { margin-left: auto; display: inline-flex; gap: 2px; background: #f4ead0; border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
@@ -761,7 +762,7 @@
   .s-filter[hidden] { display: none; }
   .search .s-clear .ico { width: 14px; height: 14px; stroke-width: 2.4; }
   .search .s-clear:focus-visible { outline: 2px solid var(--red); }
-  @media (max-width: 899px) { #book.cats-mode .search { margin-right: 32px; } }
+  @media (max-width: 899px) { #book.cats-mode .search, #book.rail-mode .search { margin-right: 32px; } }
   .bb-hit { min-width: 0; }
   .match-note { font-size: 12px; line-height: 1.3; color: var(--muted); margin: 6px 2px 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .match-note b { color: var(--red); }
@@ -774,7 +775,7 @@
   .s-have { display: flex; align-items: flex-start; gap: 10px; margin-top: 10px; font-size: 14.5px; line-height: 1.3; color: var(--ink); cursor: pointer; }
   .s-have input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--green); cursor: pointer; }
   .s-clearall { background: none; border: 0; color: var(--red); font-weight: 700; font-size: 13px; font-family: inherit; text-decoration: underline; cursor: pointer; padding: 4px 6px; }
-  @media (max-width: 899px) { #book.cats-mode .s-filter { margin-right: 32px; } }
+  @media (max-width: 899px) { #book.cats-mode .s-filter, #book.rail-mode .s-filter { margin-right: 32px; } }
   /* ================= Shopping list, This Week, Card Packs ================= */
   .shop-row.have { cursor: default; }
   .have-ic { width: 22px; height: 22px; flex: none; margin-top: 1px; border-radius: 50%; background: #eef3e6; border: 1.5px solid #b9ceb0; color: var(--green); display: grid; place-items: center; }
@@ -1111,6 +1112,8 @@
         <div class="az-bubble" id="azBubble" aria-hidden="true"></div>
         </div>
         <div id="bookBody"></div>
+        <div class="az" id="bkRail" role="group" aria-label="Jump to a letter" hidden></div>
+        <div class="az-bubble" id="bkBubble" aria-hidden="true"></div>
       </section>
 
       <!-- RECIPE DETAIL -->
@@ -1643,6 +1646,48 @@
   });
   document.querySelector('nav button[data-view=book]').addEventListener('click', () => { if (bookQuery || searchCats.length || onlyHave) { resetSearch(); renderBook(); } });
 
+  /* ===== A-Z rail for All Recipes / My Recipes / a category's recipes ===== */
+  const bkRail = document.getElementById('bkRail'), bkBubble = document.getElementById('bkBubble'), ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  let bkItems = [], bkDrag = false, bkLetter = null;
+  const initialOf = t => { const c = String(t || '').trim().charAt(0).toUpperCase(); const b = c.normalize ? c.normalize('NFD').charAt(0) : c; return /[A-Z]/.test(b) ? b : '#'; };
+  function fillBook(list) {
+    const w = bookWrap();
+    sortedRecipes(list).forEach(r => { const n = bookItem(r); w.appendChild(n); bkItems.push({ l: initialOf(r.title), el: n }); });
+    bookBody.appendChild(w);
+  }
+  function drawBkRail(allowed) {
+    const on = allowed && bkItems.length > 1;
+    document.getElementById('book').classList.toggle('rail-mode', on); bkRail.hidden = !on; if (!on) return;
+    const have = new Set(bkItems.map(x => x.l)); bkRail.textContent = '';
+    ALPHA.forEach(l => { const sp = document.createElement('span'); sp.dataset.l = l; sp.textContent = l; if (!have.has(l)) sp.className = 'empty'; bkRail.appendChild(sp); });
+    bkActive();
+  }
+  const bkTop = () => topbar.getBoundingClientRect().height + 8;
+  function bkSetOn(l) { bkLetter = l; bkRail.querySelectorAll('span').forEach(sp => sp.classList.toggle('on', sp.dataset.l === l)); }
+  function bkActive() {
+    if (bkRail.hidden || bkDrag || !(bookSort === 'az' || bookSort === 'za') || !document.getElementById('book').classList.contains('active')) { if (!bkDrag) bkSetOn(null); return; }
+    const off = bkTop() + 24; let cur = null;
+    for (const it of bkItems) { if (it.el.getBoundingClientRect().top <= off) cur = it.l; else break; }
+    bkSetOn(cur && cur !== '#' ? cur : (bkItems.find(x => x.l !== '#') || {}).l || null);
+  }
+  function bkJump(letter) {
+    if (bookSort !== 'az' && bookSort !== 'za') {
+      bookSort = 'az'; try { localStorage.setItem('hp_booksort', 'az'); } catch (e) {}
+      renderBook();
+    }
+    const avail = ALPHA.filter(l => bkItems.some(x => x.l === l));
+    const dir = bookSort === 'za' ? -1 : 1;
+    const target = dir > 0 ? (avail.find(l => l >= letter) || avail[avail.length - 1]) : ([...avail].reverse().find(l => l <= letter) || avail[0]);
+    const hit = bkItems.find(x => x.l === target); if (!hit) return;
+    window.scrollTo(0, hit.el.getBoundingClientRect().top + window.scrollY - bkTop()); bkSetOn(letter);
+  }
+  const bkLetterAt = y => { const r = bkRail.getBoundingClientRect(); return ALPHA[Math.max(0, Math.min(25, Math.floor((y - r.top - 6) / (r.height - 12) * 26)))]; };
+  function bkPick(l, y) { bkBubble.textContent = l; bkBubble.style.top = Math.max(60, y) + 'px'; bkBubble.classList.add('show'); bkJump(l); }
+  bkRail.addEventListener('pointerdown', e => { bkDrag = true; bkRail.setPointerCapture(e.pointerId); bkPick(bkLetterAt(e.clientY), e.clientY); e.preventDefault(); });
+  bkRail.addEventListener('pointermove', e => { if (bkDrag) bkPick(bkLetterAt(e.clientY), e.clientY); });
+  ['pointerup', 'pointercancel'].forEach(ev => bkRail.addEventListener(ev, () => { bkDrag = false; bkBubble.classList.remove('show'); bkActive(); }));
+  let bkTick = false; window.addEventListener('scroll', () => { if (bkTick) return; bkTick = true; requestAnimationFrame(() => { bkTick = false; bkActive(); }); }, { passive: true });
+
   function renderBook() {
     bookSeg.querySelectorAll('button').forEach(b => { const on = b.dataset.mode === bookMode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
     drawSearchFilter(); syncViewTog(); document.getElementById('bookSort').value = bookSort;
@@ -1652,7 +1697,7 @@
     document.getElementById('bookCats').hidden = !showCats; bookBody.hidden = showCats;
     document.getElementById('book').classList.toggle('cats-mode', showCats); document.getElementById('sortBox').hidden = showCats || searching;
     document.getElementById('bookSub').textContent = searching ? (bookMode === 'myrecipes' ? 'Searching your recipes' : 'Searching all recipes') : bookMode === 'myrecipes' ? "Recipes you've created" : bookMode === 'categories' ? 'Browse by category' : 'All your saved recipes';
-    bookBody.textContent = '';
+    bookBody.textContent = ''; bkItems = [];
     if (searching) {
       const hits = searchHits(q);
       const h = el('h2', 'filter-title', q ? 'Results for \u201c' + q + '\u201d' : searchCats.length ? 'Recipes in ' + searchCats.slice().sort(cmp).join(' or ') : 'Recipes I can make'); h.appendChild(el('small', null, hits.length + (hits.length === 1 ? ' recipe' : ' recipes'))); bookBody.appendChild(h);
@@ -1672,20 +1717,21 @@
       }
     } else if (bookMode === 'recipes') {
       if (!RECIPES.length) bookBody.appendChild(emptyBox('No recipes yet.'));
-      { const w = bookWrap(); sortedRecipes(RECIPES).forEach(r => w.appendChild(bookItem(r))); bookBody.appendChild(w); }
+      fillBook(RECIPES);
     } else if (bookMode === 'myrecipes') {
       const mine = RECIPES.filter(r => r.ownerId === CURRENT_USER.uid);
       if (!mine.length) { const c = cardEl('i-spatula', 'Created by Me', false); c.appendChild(emptyBox("You haven't created any recipes yet.")); bookBody.appendChild(c); }
-      else { const w = bookWrap(); sortedRecipes(mine).forEach(r => w.appendChild(bookItem(r))); bookBody.appendChild(w); }
+      else fillBook(mine);
     } else if (bookCat) {
       bookBody.appendChild(backBtn('All categories', () => { bookCat = null; renderBook(); window.scrollTo(0, 0); }));
       const list = RECIPES.filter(r => catsFor(r).includes(bookCat));
       const h = el('h2', 'filter-title', bookCat); h.appendChild(el('small', null, list.length + (list.length === 1 ? ' recipe' : ' recipes')));
       bookBody.appendChild(h);
       if (!list.length) bookBody.appendChild(emptyBox('No recipes in ' + bookCat + ' yet.'));
-      { const w = bookWrap(); sortedRecipes(list).forEach(r => w.appendChild(bookItem(r))); bookBody.appendChild(w); }
+      fillBook(list);
     }
     if (showCats) requestAnimationFrame(updateActive);
+    drawBkRail(!searching && !showCats);
     const sc = document.getElementById('savedCount'); if (sc) sc.textContent = RECIPES.length;
   }
   bookSeg.addEventListener('click', e => {
@@ -4196,7 +4242,7 @@
   /* ===== Versioning / cache-busting =====
      Bump APP_VERSION on every upload. Running copies compare themselves to the
      live index.html (fetched with no-store) and reload once if it differs. */
-  const APP_VERSION = '2026-11-29.48';
+  const APP_VERSION = '2026-11-29.49';
   (function () {
     const label = document.getElementById('appVer');
     if (label) label.textContent = 'Home Plate v' + APP_VERSION;

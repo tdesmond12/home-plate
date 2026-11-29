@@ -148,3 +148,8 @@ Attach `index.html`, this file and `firestore.rules`, and say "continue Home Pla
 ## v48 — Compact cards + sort
 - Recipe Book cards use `.bb-list.snug` (shorter photo area, smaller art, no footer line, tighter gap). Randomizer deal screens still use the full-height cards.
 - Sort menu (`#bookSort`, in `.subrow` next to the subtitle): old (default, original order), new, az, za, quick (prep+cook, unrated last), easy / hard (difficulty, unrated last). `sortedRecipes()` applies it on All, My Recipes and category lists, in cards and list view. Device-local (`hp_booksort`). Hidden on search results (kept in relevance order) and the Categories screen.
+
+## v49 — A–Z rail on recipe lists
+- `#bkRail` (+ `#bkBubble`) reuses the `.az` styles from the Categories rail. Shown on All Recipes, My Recipes and a category's recipe list when there is more than one recipe and no search is active; the book gets `.rail-mode` (right margin so content clears the rail).
+- Tap/drag jumps to the first recipe whose title starts with that letter (nearest available letter if none). If sort is not az/za it switches sort to A to Z (saved) first. Active letter highlights while scrolling in az/za sorts. Titles starting with a non-letter group as '#', reachable by scrolling.
+- Items are collected by `fillBook(list)` into `bkItems`.
