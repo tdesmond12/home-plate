@@ -1435,6 +1435,24 @@
 
   const cmp = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' });
   const catsFor = r => (r.categories || []).slice().sort(cmp);
+  /* ===== Rookie card: the first time you save a given dish (first chicken parm, first vodka pasta), not a first-in-category ===== */
+  const DISH_FILLER = new Set('a an and the of with in on for my our your mom moms mama grandma grandmas nana homemade home style easy easiest simple quick fast best better ultimate perfect classic traditional authentic favorite favourite famous famous basic ez one pot pan sheet skillet instant slow cooker crockpot baked fried roasted grilled air fryer recipe recipes version no-fail foolproof delicious amazing incredible stuffed creamy crispy cheesy'.split(' '));
+  function dishTokens(t) {
+    const raw = String(t || '').normalize ? String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '') : String(t || '');
+    return raw.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w && !DISH_FILLER.has(w)).map(w => w.length > 4 && /ies$/.test(w) ? w.slice(0, -3) + 'y' : w.length > 3 && /s$/.test(w) && !/ss$/.test(w) ? w.slice(0, -1) : w);
+  }
+  const sameWord = (a, b) => a === b || (Math.min(a.length, b.length) >= 4 && (a.indexOf(b) === 0 || b.indexOf(a) === 0));
+  function sameDish(t1, t2) {
+    const A = dishTokens(t1), B = dishTokens(t2); if (!A.length || !B.length) return false;
+    const [S, L] = A.length <= B.length ? [A, B] : [B, A];
+    if (L.length - S.length > 1) return false;
+    if (S.length < 2 && L.length !== S.length) return false;
+    return S.every(w => L.some(x => sameWord(w, x)));
+  }
+  function isFirstOfDish(title, exceptId) {
+    const uid = CURRENT_USER && CURRENT_USER.uid;
+    return !RECIPES.some(r => r.id !== exceptId && (!uid || r.ownerId === uid) && sameDish(title, r.title));
+  }
   function recipeCount(name) { return RECIPES.filter(r => catsFor(r).includes(name)).length; }
   const fmtMin = n => n < 60 ? n + ' min' : Math.floor(n / 60) + ' hr' + (n % 60 ? ' ' + (n % 60) + ' min' : '');
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -1471,11 +1489,7 @@
   function cardOptionsCard(r) {
     const c = cardEl('i-diamond', 'Card Options', false);
     c.appendChild(cardStylePicker(styleOf(r), id => { r.cardStyle = id; dbSaveRecipe(r, { cardStyle: id }); renderRecipe(); renderBook(); }));
-    const row = el('label', 'rookie-row'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!r.rookie;
-    const tx = el('span'); tx.appendChild(el('b', null, 'Rookie card')); tx.appendChild(el('small', null, 'Shows the gold RC badge on the card.'));
-    row.appendChild(cb); row.appendChild(tx);
-    cb.addEventListener('change', () => { r.rookie = cb.checked; dbSaveRecipe(r, { rookie: cb.checked }); renderRecipe(); renderBook(); });
-    c.appendChild(row); return c;
+    return c;
   }
   function creditCard(r) {
     const url = r.sourceUrl ? safeUrl(r.sourceUrl) : '', lnk = r.linkUrl ? safeUrl(r.linkUrl) : '';
@@ -3186,18 +3200,18 @@
     addBody.appendChild(org);
 
     // ---- card design + live preview
-    const dsg = cardEl('i-diamond', 'Baseball Card', false);
+    const dsg = cardEl('i-diamond', 'Baseball Card', false), rcNote = el('p', 'f-hint rc-note'); rcNote.setAttribute('aria-live', 'polite');
+    const isEditing = () => !!(EDITING || S.editId);
     const prev = el('div', 'bb-cell static'); prev.style.maxWidth = '300px';
     function updatePreview() {
       const fake = { id: 'preview', title: F.title.value.trim() || 'Your Recipe Name', prep: clampInt(F.prep.value, 0, 9999, 0), cook: clampInt(F.cook.value, 0, 9999, 0), servings: clampInt(F.serv.value, 1, 999, 1),
-        rookie: S.rookie, cardStyle: S.style, categories: S.cats, difficulty: S.diff, ingredients: [], steps: [] };
+        rookie: isEditing() ? S.rookie : isFirstOfDish(F.title.value), cardStyle: S.style, categories: S.cats, difficulty: S.diff, ingredients: [], steps: [] };
+      rcNote.textContent = isEditing() ? '' : (fake.rookie ? 'Rookie card! This is the first time you\u2019re saving ' + (F.title.value.trim() || 'this dish') + ', so it gets the gold RC badge.' : 'The gold RC badge goes to the first time you save a dish, so this one won\u2019t get it.');
       prev.textContent = ''; prev.appendChild(bbCard(fake, true));
     }
     dsg.appendChild(prev);
     dsg.appendChild(cardStylePicker(S.style, id => { S.style = id; updatePreview(); }));
-    const rrow = el('label', 'rookie-row'); const rcb = el('input'); rcb.type = 'checkbox'; rcb.checked = S.rookie;
-    const rtx = el('span'); rtx.appendChild(el('b', null, 'Rookie card')); rtx.appendChild(el('small', null, 'Shows the gold RC badge on the card.'));
-    rrow.appendChild(rcb); rrow.appendChild(rtx); rcb.addEventListener('change', () => { S.rookie = rcb.checked; updatePreview(); }); dsg.appendChild(rrow);
+    dsg.appendChild(rcNote);
     addBody.appendChild(dsg);
     [F.title, F.prep, F.cook, F.serv].forEach(i => i.addEventListener('input', updatePreview));
 
@@ -3328,7 +3342,7 @@
       }
       const id = (slugOf(title).slice(0, 40) || 'recipe') + '-' + Math.random().toString(36).slice(2, 7);
       const rec = { id, title, blurb: F.blurb.value.trim().slice(0, 400), prep: clampInt(F.prep.value, 0, 9999, 0), cook: clampInt(F.cook.value, 0, 9999, 0), servings: clampInt(F.serv.value, 1, 999, 1),
-        rookie: S.rookie, cardStyle: S.style, ownerId: CURRENT_USER.uid, ownerName: CURRENT_USER.displayName, visibility: S.vis, tool: S.tool, difficulty: S.diff,
+        rookie: isFirstOfDish(title), cardStyle: S.style, ownerId: CURRENT_USER.uid, ownerName: CURRENT_USER.displayName, visibility: S.vis, tool: S.tool, difficulty: S.diff,
         categories: S.cats.slice(), ingredients, steps, createdAt: Date.now() };
       if (cname) rec.sourceName = cname;
       if (src.url) rec.sourceUrl = src.url; else if (src.note) rec.sourceNote = src.note;
@@ -3803,7 +3817,7 @@
     if (!mailReady() || m.savedAs) return;
     const p = sharedPrefill(m), x = m.recipe || {};
     const id = (slugOf(p.title).slice(0, 40) || 'recipe') + '-' + Math.random().toString(36).slice(2, 7);
-    const rec = { id, title: p.title, blurb: p.blurb, prep: p.prep, cook: p.cook, servings: p.servings, rookie: p.rookie, cardStyle: p.cardStyle, ownerId: CURRENT_USER.uid, ownerName: CURRENT_USER.displayName,
+    const rec = { id, title: p.title, blurb: p.blurb, prep: p.prep, cook: p.cook, servings: p.servings, rookie: isFirstOfDish(p.title), cardStyle: p.cardStyle, ownerId: CURRENT_USER.uid, ownerName: CURRENT_USER.displayName,
       visibility: 'private', tool: p.tool, difficulty: p.difficulty, categories: p.categories, ingredients: p.ingredients, steps: p.steps, createdAt: Date.now(), importedFrom: 'shared' };
     if (p.sourceName) rec.sourceName = p.sourceName;
     if (p.sourceUrl) rec.sourceUrl = p.sourceUrl; else if (p.sourceNote) rec.sourceNote = p.sourceNote;
@@ -4242,7 +4256,7 @@
   /* ===== Versioning / cache-busting =====
      Bump APP_VERSION on every upload. Running copies compare themselves to the
      live index.html (fetched with no-store) and reload once if it differs. */
-  const APP_VERSION = '2026-11-29.49';
+  const APP_VERSION = '2026-11-29.50';
   (function () {
     const label = document.getElementById('appVer');
     if (label) label.textContent = 'Home Plate v' + APP_VERSION;

@@ -153,3 +153,8 @@ Attach `index.html`, this file and `firestore.rules`, and say "continue Home Pla
 - `#bkRail` (+ `#bkBubble`) reuses the `.az` styles from the Categories rail. Shown on All Recipes, My Recipes and a category's recipe list when there is more than one recipe and no search is active; the book gets `.rail-mode` (right margin so content clears the rail).
 - Tap/drag jumps to the first recipe whose title starts with that letter (nearest available letter if none). If sort is not az/za it switches sort to A to Z (saved) first. Active letter highlights while scrolling in az/za sorts. Titles starting with a non-letter group as '#', reachable by scrolling.
 - Items are collected by `fillBook(list)` into `bkItems`.
+
+## v50 — Rookie card is automatic (first time you save a dish)
+- Removed the manual "Rookie card" checkbox (add form and recipe Card Options). `rookie` is now set once at creation: `rookie: isFirstOfDish(title)`, for typed/imported recipes and for saved shared recipes. Edits never change it; existing `rookie` flags are left as they were.
+- `isFirstOfDish(title, exceptId)` compares against the signed-in user's OWN recipes only (guest: all), via `sameDish`: filler words dropped (easy, best, classic, creamy, stuffed, baked…), light singularizing, prefix fuzzy ("parm"/"parmesan"). Same dish if the shorter title's words all appear in the longer and the longer has at most 1 extra word (and 1-word titles must match exactly). Known gaps: "Penne alla Vodka" ≠ "Vodka Pasta"; "Chicken Pot Pie Soup" counts as "Chicken Pot Pie".
+- Add form shows a live note under the card preview saying whether this save will get the RC badge.
