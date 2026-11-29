@@ -573,6 +573,31 @@
   @media (max-width: 899px) { #book.cats-mode #bookSeg, #book.cats-mode .page-head { margin-right: 32px; } }
 
   /* ================= Home plate "Add" button ================= */
+  .view-tog { margin-left: auto; display: inline-flex; gap: 2px; background: #f4ead0; border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
+  .view-tog button { width: 38px; height: 34px; border: 0; background: none; border-radius: 9px; cursor: pointer; display: grid; place-items: center; }
+  .view-tog svg { width: 20px; height: 20px; fill: none; stroke: var(--navy); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .view-tog button.on { background: var(--green); }
+  .view-tog button.on svg { stroke: var(--cream); }
+  .view-tog button:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }
+  #book.cats-mode .view-tog { display: none; }
+  #book .sub { margin-bottom: 12px; }
+  .topbar { transition: box-shadow .15s, transform .22s ease; }
+  .topbar.away { transform: translateY(-110%); }
+  @media (prefers-reduced-motion: reduce) { .topbar { transition: box-shadow .15s; } }
+  .bb-rows { display: flex; flex-direction: column; gap: 8px; padding: 6px 0 4px; }
+  .bk-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font-family: inherit; background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 8px 10px 8px 8px; cursor: pointer; color: var(--navy); }
+  .bk-row:active { background: #fbf1da; }
+  .bk-row:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  .bk-th { flex: none; position: relative; width: 58px; height: 58px; border-radius: 11px; background: var(--f, #1d4a5c); background-size: cover; background-position: center; display: grid; place-items: center; overflow: hidden; }
+  .bk-th .ico { width: 30px; height: 30px; stroke: var(--cream); fill: none; stroke-width: 1.8; }
+  .bk-th .bk-rc { position: absolute; right: 3px; top: 3px; font: 800 9px/1 Georgia, serif; background: #e7b93c; color: #5b4300; border-radius: 999px; padding: 2px 4px; }
+  .bk-main { flex: 1; min-width: 0; }
+  .bk-title { display: block; font: 700 16.5px/1.2 Georgia, "Times New Roman", serif; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .bk-sub { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bk-meta { display: flex; align-items: center; gap: 10px; margin-top: 4px; font-size: 12.5px; color: var(--navy); font-weight: 600; }
+  .bk-balls { display: inline-flex; gap: 2px; }
+  .bk-balls .ball { width: 13px; height: 13px; }
+  .bk-go { flex: none; width: 18px; height: 18px; stroke: var(--muted); fill: none; stroke-width: 2.2; }
   .page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 2px; }
   .page-head h1 { margin: 0; }
   .plate-btn { flex: none; width: 72px; height: 66px; padding: 0; margin: -4px 0 -8px; background: none; border: 0; cursor: pointer; border-radius: 10px;
@@ -1019,6 +1044,10 @@
       <section class="view" id="book">
         <div class="page-head">
           <h1>Recipe Book</h1>
+          <div class="view-tog" id="viewTog" role="group" aria-label="Recipe layout">
+            <button type="button" data-v="cards" aria-label="Show as cards" title="Cards"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button>
+            <button type="button" data-v="list" aria-label="Show as a list" title="List"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg></button>
+          </div>
           <button type="button" class="plate-btn" id="addRecipeBtn" aria-label="Add recipe" title="Add recipe">
             <svg viewBox="0 0 72 66" aria-hidden="true">
               <rect class="paper" x="8" y="7" width="52" height="52" rx="4"/>
@@ -1144,7 +1173,13 @@
 
   buttons.forEach(btn => btn.addEventListener('click', () => showView(btn.dataset.view)));
   const topbar = document.querySelector('.topbar');
-  const onScroll = () => topbar.classList.toggle('scrolled', window.scrollY > 4);
+  let lastY = 0;
+  const onScroll = () => {
+    const y = window.scrollY; topbar.classList.toggle('scrolled', y > 4);
+    const down = y > lastY + 6, up = y < lastY - 6;
+    if (y < 80 || up || menu.classList.contains('open')) topbar.classList.remove('away'); else if (down) topbar.classList.add('away');
+    if (down || up) lastY = y;
+  };
   window.addEventListener('scroll', onScroll, { passive: true });
   document.getElementById('brandBtn').addEventListener('click', () => showView('home'));
 
@@ -1388,6 +1423,7 @@
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
   let bookMode = 'recipes', bookCat = null, currentRecipe = null;
+  let bookView = 'cards'; try { if (localStorage.getItem('hp_bookview') === 'list') bookView = 'list'; } catch (e) {}
   const bookBody = document.getElementById('bookBody');
   const bookSeg = document.getElementById('bookSeg');
 
@@ -1475,6 +1511,29 @@
   }
   function cellWrap(c) { const w = el('div', 'bb-cell'); w.appendChild(c); return w; }
   const recipeCard = r => cellWrap(bbCard(r, false));
+  function recipeRow(r) {
+    const b = el('button', 'bk-row'); b.type = 'button';
+    const th = el('span', 'bk-th bb-t-' + styleOf(r));
+    if (r.photo) th.style.backgroundImage = 'url("' + r.photo + '")'; else th.appendChild(svgUse('i-pie'));
+    if (r.rookie) th.appendChild(el('span', 'bk-rc', 'RC'));
+    b.appendChild(th);
+    const m = el('span', 'bk-main'); m.appendChild(el('span', 'bk-title', r.title));
+    const cats = catsFor(r); if (cats.length) m.appendChild(el('span', 'bk-sub', cats.join(' \u00b7 ')));
+    const meta = el('span', 'bk-meta'), tot = (+r.prep || 0) + (+r.cook || 0);
+    if (tot) meta.appendChild(el('span', null, shortMin(tot)));
+    meta.appendChild(el('span', null, 'Serves ' + r.servings));
+    const d = diffFor(r); if (d) meta.appendChild(ballsEl(d, 'bk-balls'));
+    m.appendChild(meta); b.appendChild(m);
+    const go = svgUse('i-chev'); go.classList.add('bk-go'); b.appendChild(go);
+    b.addEventListener('click', () => openRecipe(r.id)); return b;
+  }
+  const bookItem = r => bookView === 'list' ? recipeRow(r) : recipeCard(r);
+  const bookWrap = () => el('div', bookView === 'list' ? 'bb-rows' : 'bb-list');
+  function syncViewTog() { document.querySelectorAll('#viewTog button').forEach(b => { const on = b.dataset.v === bookView; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
+  document.getElementById('viewTog').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.dataset.v === bookView) return;
+    bookView = b.dataset.v; try { localStorage.setItem('hp_bookview', bookView); } catch (er) {} renderBook();
+  });
   function statsBack(r) {
     const b = el('div', 'bb-back');
     b.appendChild(el('div', 'bb-back-h', 'Recipe Stats'));
@@ -1559,7 +1618,7 @@
 
   function renderBook() {
     bookSeg.querySelectorAll('button').forEach(b => { const on = b.dataset.mode === bookMode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-    drawSearchFilter();
+    drawSearchFilter(); syncViewTog();
     haveOnlyBox.checked = onlyHave; syncFilt();
     const q = bookQuery.trim(), searching = !!q || searchCats.length > 0 || onlyHave;
     const showCats = bookMode === 'categories' && !bookCat && !searching;
@@ -1576,9 +1635,9 @@
       if (hintParts.length) bookBody.appendChild(el('p', 'f-hint', hintParts.join('. ') + '.'));
       if (!hits.length) bookBody.appendChild(emptyBox(onlyHave ? (pantryKeys.length ? 'No recipes match yet. Tick more items in My Kitchen, or untick the box to see everything.' : 'Your pantry and refrigerator are empty. Tick what you have in My Kitchen first.') : q ? 'No recipes match that. Try a shorter word, or remove a category.' : 'No recipes in ' + (searchCats.length > 1 ? 'those categories' : 'that category') + ' yet.'));
       else {
-        const w = el('div', 'bb-list');
+        const w = bookWrap();
         hits.forEach(x => {
-          const box = el('div', 'bb-hit'); box.appendChild(recipeCard(x.r));
+          const box = el('div', 'bb-hit'); box.appendChild(bookItem(x.r));
           if (x.lines.length) { const n = el('p', 'match-note'); n.appendChild(el('b', null, 'Has: ')); n.appendChild(document.createTextNode(x.lines.join(' \u00b7 '))); box.appendChild(n); }
           w.appendChild(box);
         });
@@ -1586,18 +1645,18 @@
       }
     } else if (bookMode === 'recipes') {
       if (!RECIPES.length) bookBody.appendChild(emptyBox('No recipes yet.'));
-      { const w = el('div', 'bb-list'); RECIPES.forEach(r => w.appendChild(recipeCard(r))); bookBody.appendChild(w); }
+      { const w = bookWrap(); RECIPES.forEach(r => w.appendChild(bookItem(r))); bookBody.appendChild(w); }
     } else if (bookMode === 'myrecipes') {
       const mine = RECIPES.filter(r => r.ownerId === CURRENT_USER.uid);
       if (!mine.length) { const c = cardEl('i-spatula', 'Created by Me', false); c.appendChild(emptyBox("You haven't created any recipes yet.")); bookBody.appendChild(c); }
-      else { const w = el('div', 'bb-list'); mine.forEach(r => w.appendChild(recipeCard(r))); bookBody.appendChild(w); }
+      else { const w = bookWrap(); mine.forEach(r => w.appendChild(bookItem(r))); bookBody.appendChild(w); }
     } else if (bookCat) {
       bookBody.appendChild(backBtn('All categories', () => { bookCat = null; renderBook(); window.scrollTo(0, 0); }));
       const list = RECIPES.filter(r => catsFor(r).includes(bookCat));
       const h = el('h2', 'filter-title', bookCat); h.appendChild(el('small', null, list.length + (list.length === 1 ? ' recipe' : ' recipes')));
       bookBody.appendChild(h);
       if (!list.length) bookBody.appendChild(emptyBox('No recipes in ' + bookCat + ' yet.'));
-      { const w = el('div', 'bb-list'); list.forEach(r => w.appendChild(recipeCard(r))); bookBody.appendChild(w); }
+      { const w = bookWrap(); list.forEach(r => w.appendChild(bookItem(r))); bookBody.appendChild(w); }
     }
     if (showCats) requestAnimationFrame(updateActive);
     const sc = document.getElementById('savedCount'); if (sc) sc.textContent = RECIPES.length;
@@ -4110,7 +4169,7 @@
   /* ===== Versioning / cache-busting =====
      Bump APP_VERSION on every upload. Running copies compare themselves to the
      live index.html (fetched with no-store) and reload once if it differs. */
-  const APP_VERSION = '2026-11-29.46';
+  const APP_VERSION = '2026-11-29.47';
   (function () {
     const label = document.getElementById('appVer');
     if (label) label.textContent = 'Home Plate v' + APP_VERSION;

@@ -138,3 +138,9 @@ Attach `index.html`, this file and `firestore.rules`, and say "continue Home Pla
 - `poolFor(p)`: a recipe qualifies if it has at least one of the pack's categories (OR), plus the existing difficulty and My Kitchen filters.
 - Pack edit form has a Categories chip picker; the shelf summary shows the categories; the empty-pool message mentions categories.
 - No Firestore rules change (packs live in the users/{uid} doc as an array of maps).
+
+## v47 — Recipe Book List view + auto-hiding top bar
+- Cards / List toggle (`#viewTog`, beside the page title). Preference is device-local in localStorage `hp_bookview` ('cards' default | 'list'); not synced to Firestore.
+- `recipeRow(r)` builds the slim row (thumb uses the card style color via `bb-t-<style>` or the photo, RC badge, title, categories, total time, servings, difficulty balls). `bookItem`/`bookWrap` pick card or row for All, My Recipes, a category's recipes, and search results. The randomizer deal screen still uses cards. Toggle is hidden on the Categories browse screen.
+- Top bar slides away on scroll down (`.topbar.away`) and returns on scroll up, near the top, or when the profile menu is open.
+- Tighter subtitle spacing on the Recipe Book page.
