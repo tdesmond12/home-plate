@@ -144,3 +144,7 @@ Attach `index.html`, this file and `firestore.rules`, and say "continue Home Pla
 - `recipeRow(r)` builds the slim row (thumb uses the card style color via `bb-t-<style>` or the photo, RC badge, title, categories, total time, servings, difficulty balls). `bookItem`/`bookWrap` pick card or row for All, My Recipes, a category's recipes, and search results. The randomizer deal screen still uses cards. Toggle is hidden on the Categories browse screen.
 - Top bar slides away on scroll down (`.topbar.away`) and returns on scroll up, near the top, or when the profile menu is open.
 - Tighter subtitle spacing on the Recipe Book page.
+
+## v48 — Compact cards + sort
+- Recipe Book cards use `.bb-list.snug` (shorter photo area, smaller art, no footer line, tighter gap). Randomizer deal screens still use the full-height cards.
+- Sort menu (`#bookSort`, in `.subrow` next to the subtitle): old (default, original order), new, az, za, quick (prep+cook, unrated last), easy / hard (difficulty, unrated last). `sortedRecipes()` applies it on All, My Recipes and category lists, in cards and list view. Device-local (`hp_booksort`). Hidden on search results (kept in relevance order) and the Categories screen.

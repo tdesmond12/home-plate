@@ -580,7 +580,18 @@
   .view-tog button.on svg { stroke: var(--cream); }
   .view-tog button:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }
   #book.cats-mode .view-tog { display: none; }
-  #book .sub { margin-bottom: 12px; }
+  .subrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0 12px; }
+  .subrow .sub { margin: 0 !important; min-width: 0; }
+  .sortbox { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .sortbox select { font: inherit; font-weight: 600; color: var(--navy); background: #fff; border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 26px 6px 10px; max-width: 150px; }
+  .bb-list.snug { gap: 10px; }
+  .bb-list.snug .bb-photo { aspect-ratio: 1 / .78; }
+  .bb-list.snug .bb-art { width: 6em; height: 6em; top: 42%; }
+  .bb-list.snug .bb-art .ico { width: 3.7em; height: 3.7em; }
+  .bb-list.snug .bb-foot { display: none; }
+  .bb-list.snug .bb-card { padding: .5em; }
+  .bb-list.snug .bb-pos { margin-top: .4em; padding-bottom: .3em; }
+  .bb-list.snug .bb-stats { padding: .35em 0 .1em; }
   .topbar { transition: box-shadow .15s, transform .22s ease; }
   .topbar.away { transform: translateY(-110%); }
   @media (prefers-reduced-motion: reduce) { .topbar { transition: box-shadow .15s; } }
@@ -1064,7 +1075,10 @@
             </svg>
           </button>
         </div>
-        <p class="sub" id="bookSub">All your saved recipes</p>
+        <div class="subrow"><p class="sub" id="bookSub">All your saved recipes</p>
+          <label class="sortbox" id="sortBox"><span>Sort</span><select id="bookSort" aria-label="Sort recipes">
+            <option value="old">Oldest first</option><option value="new">Newest first</option><option value="az">A to Z</option><option value="za">Z to A</option>
+            <option value="quick">Quickest first</option><option value="easy">Easiest first</option><option value="hard">Hardest first</option></select></label></div>
         <div class="search" id="bookSearch" role="search">
           <svg class="ico s-ico" aria-hidden="true"><use href="#i-search"/></svg>
           <input id="bookSearchInput" type="search" placeholder="Search name or ingredient" aria-label="Search recipes by name or ingredient" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
@@ -1423,6 +1437,7 @@
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
   let bookMode = 'recipes', bookCat = null, currentRecipe = null;
+  let bookSort = 'old'; try { const sv = localStorage.getItem('hp_booksort'); if (['old', 'new', 'az', 'za', 'quick', 'easy', 'hard'].includes(sv)) bookSort = sv; } catch (e) {}
   let bookView = 'cards'; try { if (localStorage.getItem('hp_bookview') === 'list') bookView = 'list'; } catch (e) {}
   const bookBody = document.getElementById('bookBody');
   const bookSeg = document.getElementById('bookSeg');
@@ -1528,7 +1543,19 @@
     b.addEventListener('click', () => openRecipe(r.id)); return b;
   }
   const bookItem = r => bookView === 'list' ? recipeRow(r) : recipeCard(r);
-  const bookWrap = () => el('div', bookView === 'list' ? 'bb-rows' : 'bb-list');
+  const bookWrap = () => el('div', bookView === 'list' ? 'bb-rows' : 'bb-list snug');
+  function sortedRecipes(list) {
+    const idx = new Map(RECIPES.map((r, i) => [r, i])), t = r => (+r.prep || 0) + (+r.cook || 0), d = r => diffFor(r) || 99, tt = r => String(r.title || '');
+    const byTitle = (a, b) => tt(a).localeCompare(tt(b), undefined, { sensitivity: 'base', numeric: true });
+    const fall = (a, b) => (idx.get(a) || 0) - (idx.get(b) || 0);
+    const cmpf = {
+      old: fall, new: (a, b) => -fall(a, b), az: (a, b) => byTitle(a, b) || fall(a, b), za: (a, b) => byTitle(b, a) || fall(a, b),
+      quick: (a, b) => (t(a) || 1e9) - (t(b) || 1e9) || byTitle(a, b), easy: (a, b) => d(a) - d(b) || byTitle(a, b),
+      hard: (a, b) => (diffFor(b) - diffFor(a)) || byTitle(a, b)
+    }[bookSort] || fall;
+    return list.slice().sort(cmpf);
+  }
+  document.getElementById('bookSort').addEventListener('change', e => { bookSort = e.target.value; try { localStorage.setItem('hp_booksort', bookSort); } catch (er) {} renderBook(); });
   function syncViewTog() { document.querySelectorAll('#viewTog button').forEach(b => { const on = b.dataset.v === bookView; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
   document.getElementById('viewTog').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.dataset.v === bookView) return;
@@ -1618,12 +1645,12 @@
 
   function renderBook() {
     bookSeg.querySelectorAll('button').forEach(b => { const on = b.dataset.mode === bookMode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-    drawSearchFilter(); syncViewTog();
+    drawSearchFilter(); syncViewTog(); document.getElementById('bookSort').value = bookSort;
     haveOnlyBox.checked = onlyHave; syncFilt();
     const q = bookQuery.trim(), searching = !!q || searchCats.length > 0 || onlyHave;
     const showCats = bookMode === 'categories' && !bookCat && !searching;
     document.getElementById('bookCats').hidden = !showCats; bookBody.hidden = showCats;
-    document.getElementById('book').classList.toggle('cats-mode', showCats);
+    document.getElementById('book').classList.toggle('cats-mode', showCats); document.getElementById('sortBox').hidden = showCats || searching;
     document.getElementById('bookSub').textContent = searching ? (bookMode === 'myrecipes' ? 'Searching your recipes' : 'Searching all recipes') : bookMode === 'myrecipes' ? "Recipes you've created" : bookMode === 'categories' ? 'Browse by category' : 'All your saved recipes';
     bookBody.textContent = '';
     if (searching) {
@@ -1645,18 +1672,18 @@
       }
     } else if (bookMode === 'recipes') {
       if (!RECIPES.length) bookBody.appendChild(emptyBox('No recipes yet.'));
-      { const w = bookWrap(); RECIPES.forEach(r => w.appendChild(bookItem(r))); bookBody.appendChild(w); }
+      { const w = bookWrap(); sortedRecipes(RECIPES).forEach(r => w.appendChild(bookItem(r))); bookBody.appendChild(w); }
     } else if (bookMode === 'myrecipes') {
       const mine = RECIPES.filter(r => r.ownerId === CURRENT_USER.uid);
       if (!mine.length) { const c = cardEl('i-spatula', 'Created by Me', false); c.appendChild(emptyBox("You haven't created any recipes yet.")); bookBody.appendChild(c); }
-      else { const w = bookWrap(); mine.forEach(r => w.appendChild(bookItem(r))); bookBody.appendChild(w); }
+      else { const w = bookWrap(); sortedRecipes(mine).forEach(r => w.appendChild(bookItem(r))); bookBody.appendChild(w); }
     } else if (bookCat) {
       bookBody.appendChild(backBtn('All categories', () => { bookCat = null; renderBook(); window.scrollTo(0, 0); }));
       const list = RECIPES.filter(r => catsFor(r).includes(bookCat));
       const h = el('h2', 'filter-title', bookCat); h.appendChild(el('small', null, list.length + (list.length === 1 ? ' recipe' : ' recipes')));
       bookBody.appendChild(h);
       if (!list.length) bookBody.appendChild(emptyBox('No recipes in ' + bookCat + ' yet.'));
-      { const w = bookWrap(); list.forEach(r => w.appendChild(bookItem(r))); bookBody.appendChild(w); }
+      { const w = bookWrap(); sortedRecipes(list).forEach(r => w.appendChild(bookItem(r))); bookBody.appendChild(w); }
     }
     if (showCats) requestAnimationFrame(updateActive);
     const sc = document.getElementById('savedCount'); if (sc) sc.textContent = RECIPES.length;
@@ -4169,7 +4196,7 @@
   /* ===== Versioning / cache-busting =====
      Bump APP_VERSION on every upload. Running copies compare themselves to the
      live index.html (fetched with no-store) and reload once if it differs. */
-  const APP_VERSION = '2026-11-29.47';
+  const APP_VERSION = '2026-11-29.48';
   (function () {
     const label = document.getElementById('appVer');
     if (label) label.textContent = 'Home Plate v' + APP_VERSION;
