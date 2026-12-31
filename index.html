@@ -3463,25 +3463,26 @@
 
   /* ===== Gemini (through Firebase AI Logic: no API key lives in this page) =====
      Link import uses Gemini's URL-context tool; photo import sends the images inline.
-     If Google retires this model name, change GEMINI_MODEL. */
-  const GEMINI_MODEL = 'gemini-3.5-flash';
+     Models are tried in order. If Google retires a name, edit GEMINI_MODELS. */
+  const GEMINI_MODELS = ['gemini-helium', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];   // newest and fastest first; the others catch "high demand"
+  const GEMINI_MODEL = GEMINI_MODELS[0], GEMINI_LITE = GEMINI_MODELS[2];
   let aiMod = null; const aiModels = {};
-  let useThinkingCfg = true;           // switched off automatically if Google rejects the setting
-  const GEMINI_TIMEOUT_MS = 90000;
-  const GEMINI_FALLBACK = 'gemini-3.5-flash-lite';   // tried if the main model keeps saying "high demand"
+  const THINK_STEPS = ['MINIMAL', 'LOW', null];   // least 'thinking' = fastest; steps down automatically if Google rejects a level
+  let thinkStep = 0;
+  const GEMINI_TIMEOUT_MS = 60000;
   async function geminiModel(useUrl, name) {
     if (!fbApp) throw new Error('Sign-in is still loading');
     if (!aiMod) {
       try { aiMod = await import('https://www.gstatic.com/firebasejs/' + FB_VERSION + '/firebase-ai.js'); }
       catch (e) { throw Object.assign(new Error('Could not load the Gemini library: ' + (e && e.message || e)), { code: 'ai-lib-load' }); }
     }
-    const k = (useUrl ? 'url:' : 'img:') + name + (useThinkingCfg ? ':t' : '');
+    const k = (useUrl ? 'url:' : 'img:') + name + ':t' + thinkStep;
     if (!aiModels[k]) {
       const ai = aiMod.getAI(fbApp, { backend: new aiMod.GoogleAIBackend() });
       const cfg = { model: name };
       const gen = {};
       if (!useUrl) gen.responseMimeType = 'application/json';
-      if (useThinkingCfg && name === GEMINI_MODEL) gen.thinkingConfig = { thinkingLevel: (aiMod.ThinkingLevel && aiMod.ThinkingLevel.LOW) || 'LOW' };   // less 'thinking' = faster
+      const lvl = THINK_STEPS[thinkStep]; if (lvl && name !== GEMINI_LITE) gen.thinkingConfig = { thinkingLevel: (aiMod.ThinkingLevel && aiMod.ThinkingLevel[lvl]) || lvl };
       if (Object.keys(gen).length) cfg.generationConfig = gen;
       if (useUrl) cfg.tools = [{ urlContext: {} }];
       aiModels[k] = aiMod.getGenerativeModel(ai, cfg);
@@ -3493,19 +3494,21 @@
   const isBusy = e => /\[(500|502|503|504|429)\b|high demand|overloaded|UNAVAILABLE|RESOURCE_EXHAUSTED/i.test(String((e && e.message) || ''));
   async function generateText(useUrl, input, onRetry) {
     let firstErr = null;
-    for (const name of [GEMINI_MODEL, GEMINI_FALLBACK]) {
-      for (let attempt = 0; attempt < 3; attempt++) {
+    for (const name of GEMINI_MODELS) {
+      for (let attempt = 0; attempt < 2; attempt++) {
         try {
           const m = await geminiModel(useUrl, name);
           let to; const timeout = new Promise((_, rej) => { to = setTimeout(() => rej(Object.assign(new Error('timeout'), { code: 'timeout' })), GEMINI_TIMEOUT_MS); });
           try { return (await Promise.race([m.generateContent(input), timeout])).response.text(); } finally { clearTimeout(to); }
         }
         catch (e) {
-          if (useThinkingCfg && /\[400\b/.test(String(e && e.message)) && /think/i.test(String(e && e.message))) { useThinkingCfg = false; attempt--; continue; }
+          const msg = String((e && e.message) || '');
+          if (thinkStep < THINK_STEPS.length - 1 && /\[400\b/.test(msg) && /think/i.test(msg)) { thinkStep++; attempt--; continue; }
           if (!firstErr) firstErr = e;
+          if ((e && e.code === 'timeout') || /\[(403|404)\b|not found|not supported|is not available/i.test(msg)) { if (onRetry) onRetry(); break; }   // slow or unavailable: go straight to the next model
           if (!isBusy(e)) throw (name === GEMINI_MODEL ? e : firstErr);   // a real problem: stop and report it
           if (onRetry) onRetry();
-          await sleep(1500 * (attempt + 1));
+          await sleep(1000 * (attempt + 1));
         }
       }
     }
@@ -4256,7 +4259,7 @@
   /* ===== Versioning / cache-busting =====
      Bump APP_VERSION on every upload. Running copies compare themselves to the
      live index.html (fetched with no-store) and reload once if it differs. */
-  const APP_VERSION = '2026-11-29.50';
+  const APP_VERSION = '2026-12-30.51';
   (function () {
     const label = document.getElementById('appVer');
     if (label) label.textContent = 'Home Plate v' + APP_VERSION;

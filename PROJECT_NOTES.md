@@ -158,3 +158,10 @@ Attach `index.html`, this file and `firestore.rules`, and say "continue Home Pla
 - Removed the manual "Rookie card" checkbox (add form and recipe Card Options). `rookie` is now set once at creation: `rookie: isFirstOfDish(title)`, for typed/imported recipes and for saved shared recipes. Edits never change it; existing `rookie` flags are left as they were.
 - `isFirstOfDish(title, exceptId)` compares against the signed-in user's OWN recipes only (guest: all), via `sameDish`: filler words dropped (easy, best, classic, creamy, stuffed, baked…), light singularizing, prefix fuzzy ("parm"/"parmesan"). Same dish if the shorter title's words all appear in the longer and the longer has at most 1 extra word (and 1-word titles must match exactly). Known gaps: "Penne alla Vodka" ≠ "Vodka Pasta"; "Chicken Pot Pie Soup" counts as "Chicken Pot Pie".
 - Add form shows a live note under the card preview saying whether this save will get the RC badge.
+
+## v51 — Faster, more available Gemini
+- Model chain in `GEMINI_MODELS`: `gemini-helium` (stable Dec 18 2026, minimal thinking, supports URL context) -> `gemini-3.8-flash` -> `gemini-3.5-flash-lite`. Previously `gemini-3.5-flash` (which Google now routes to 3.6) with `gemini-3.5-flash-lite` as the only fallback. If Google retires a name, edit that one array (verify names at firebase.google.com/docs/ai-logic/models; use stable names, not -latest aliases).
+- Thinking level steps `MINIMAL` -> `LOW` -> off (`THINK_STEPS`/`thinkStep`): if Google answers 400 about the thinking setting, it drops one step and retries. The lite model gets no thinking config.
+- Retries: 2 tries per model (1 s, 2 s waits) on 429/500/502/503/504. A timeout (60 s, was 90 s), 403/404 or "not found/not supported" goes straight to the next model. Any other error (e.g. a 400 on the prompt) stops and is shown.
+- Helium's default thinking level is HIGH (slow), so keep the explicit MINIMAL/LOW config.
+- Shared by link import, photo import and the macro estimate (all go through `generateText`).
