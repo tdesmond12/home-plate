@@ -1219,7 +1219,7 @@
     "French","Game Day","German","Gluten-Free","Greek","Healthy","Holiday","Indian","Instant Pot","Italian",
     "Jamaican","Japanese","Kid-Friendly","Korean","Lamb","Latin American","Low-Carb","Mediterranean","Mexican",
     "Middle Eastern","Moroccan","Noodles","One-Pot Meals","Pasta","Pizza","Pork","Quick & Easy","Rice Dishes",
-    "Salads","Sandwiches & Wraps","Sides","Slow Cooker","Soups & Stews","Southern","Spanish","Tex-Mex","Thai",
+    "Salads","Sandwiches & Wraps","Sauces","Sides","Slow Cooker","Soups & Stews","Southern","Spanish","Tex-Mex","Thai",
     "Vegan","Vegetarian","Vietnamese","Weeknight Dinners"
   ];
   const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
@@ -1244,7 +1244,7 @@
 
   function allCats() {
     return DEFAULT_CATEGORIES.map(n => ({ name: n, custom: false }))
-      .concat(customCats.map(n => ({ name: n, custom: true })))
+      .concat(customCats.filter(n => !DEFAULT_CATEGORIES.some(d => d.toLowerCase() === String(n).toLowerCase())).map(n => ({ name: n, custom: true })))
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
   }
   function firstLetter(n) {
@@ -3396,6 +3396,8 @@
   let fbApp = null, fbAuth = null, fbApi = null, fbDb = null, dbApi = null, loadSeq = 0;
   /* Pristine copies of the built-in lists, used to seed the database. */
   const BUILTIN_CATEGORIES = DEFAULT_CATEGORIES.slice();
+  /* Categories added after the database was first seeded. Everyone sees them right away; the admin's app also writes them into the database once. Append new ones here. */
+  const ADDED_CATEGORIES = ['Sauces'];
   const BUILTIN_TOOLS = TOOLS.map(x => Object.assign({}, x));
   const $ = id => document.getElementById(id);
 
@@ -3648,7 +3650,11 @@
     try {
       const [cs, ts] = await Promise.all([A.getDocs(A.collection(fbDb, 'categories')), A.getDocs(A.collection(fbDb, 'tools'))]);
       if (seq !== loadSeq) return;
-      if (!cs.empty) { const names = cs.docs.map(d => d.data().name).filter(Boolean).sort(cmp); DEFAULT_CATEGORIES.splice(0, DEFAULT_CATEGORIES.length, ...names); }
+      if (!cs.empty) {
+        const set = new Set(cs.docs.map(d => d.data().name).filter(Boolean)), missing = ADDED_CATEGORIES.filter(n => !set.has(n));
+        missing.forEach(n => set.add(n)); DEFAULT_CATEGORIES.splice(0, DEFAULT_CATEGORIES.length, ...[...set].sort(cmp));
+        if (missing.length && isAdminUser() && dbUserReady()) missing.forEach(n => A.setDoc(A.doc(fbDb, 'categories', slugOf(n)), { name: n }).catch(e => console.warn('Could not add category', n, e)));
+      }
       if (!ts.empty) { const list = ts.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => (a.order || 0) - (b.order || 0)); TOOLS.splice(0, TOOLS.length, ...list); }
     } catch (e) { console.error(e); toast('Could not load categories and tools.'); }
     try {
@@ -4259,7 +4265,7 @@
   /* ===== Versioning / cache-busting =====
      Bump APP_VERSION on every upload. Running copies compare themselves to the
      live index.html (fetched with no-store) and reload once if it differs. */
-  const APP_VERSION = '2026-12-30.51';
+  const APP_VERSION = '2027-01-01.52';
   (function () {
     const label = document.getElementById('appVer');
     if (label) label.textContent = 'Home Plate v' + APP_VERSION;

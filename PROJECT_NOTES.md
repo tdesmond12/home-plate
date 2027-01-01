@@ -165,3 +165,9 @@ Attach `index.html`, this file and `firestore.rules`, and say "continue Home Pla
 - Retries: 2 tries per model (1 s, 2 s waits) on 429/500/502/503/504. A timeout (60 s, was 90 s), 403/404 or "not found/not supported" goes straight to the next model. Any other error (e.g. a 400 on the prompt) stops and is shown.
 - Helium's default thinking level is HIGH (slow), so keep the explicit MINIMAL/LOW config.
 - Shared by link import, photo import and the macro estimate (all go through `generateText`).
+
+## v52 — "Sauces" system category
+- Added "Sauces" to `DEFAULT_CATEGORIES` (between "Sandwiches & Wraps" and "Sides") so fresh seeds include it.
+- Production reads categories from the Firestore `categories` collection, which replaces the in-code list. To ship category additions without a manual seed, `ADDED_CATEGORIES` (currently `['Sauces']`) is merged into the list for every user at load, and when the signed-in account is the admin it also writes any missing ones to `categories/<slug>` (rules allow admin writes only). Append future additions to `ADDED_CATEGORIES`.
+- `allCats()` hides a user's custom category if it has the same name (any case) as a system one, so an existing custom "Sauces" does not appear twice. Recipes keep working because they store the name.
+- No rules change.
